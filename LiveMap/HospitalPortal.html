@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة المستشفى والطوارئ — منظومة التنقل الذكي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#f7f8fa;--surface:#fff;--border:#e5e7eb;
+  --text:#111827;--muted:#6b7280;
+  --primary:#10b981;--primary-h:#059669;
+  --danger:#ef4444;--accent:#f59e0b;--info:#6366f1;
+  --sidebar-w:240px;
+  --radius-sm:8px;--radius-md:14px;--radius-lg:20px;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.07);--shadow-md:0 4px 20px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);}
+.layout{display:flex;height:100vh;overflow:hidden;}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:var(--shadow-sm);flex-shrink:0;}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.sidebar-brand .icon{
+  width:40px;height:40px;border-radius:10px;
+  background:linear-gradient(135deg,#059669,#10b981);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;margin-bottom:8px;
+  box-shadow:0 4px 12px rgba(16,185,129,.3);
+}
+.sidebar-brand h2{font-size:14px;font-weight:900;}
+.sidebar-brand p{font-size:11px;color:var(--muted);font-weight:600;}
+.sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+.nav-section{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:14px 8px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);
+  font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;text-decoration:none;
+  transition:background .18s,color .18s;margin-bottom:3px;border:none;background:none;width:100%;text-align:right;font-family:'Cairo',sans-serif;
+}
+.nav-item:hover{background:#f3f4f6;color:var(--text);}
+.nav-item.active{background:rgba(16,185,129,.12);color:var(--primary);font-weight:800;}
+.nav-item .nav-icon{font-size:17px;width:22px;text-align:center;}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);}
+.user-card{display:flex;align-items:center;gap:10px;padding:10px;background:#f9fafb;border-radius:var(--radius-sm);}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#059669,#10b981);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.user-name{font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:11px;color:var(--muted);font-weight:600;}
+.logout-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;transition:color .18s;}
+.logout-btn:hover{color:var(--danger);}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:var(--shadow-sm);flex-shrink:0;}
+.topbar-title h1{font-size:18px;font-weight:900;}
+.topbar-title p{font-size:12px;color:var(--muted);font-weight:600;}
+.status-badge{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:var(--primary);font-size:12px;font-weight:700;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--primary);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.content{flex:1;overflow-y:auto;padding:20px 26px;display:flex;flex-direction:column;gap:18px;}
+
+/* ── UNIFIED WELCOME BANNER ── */
+.welcome-banner{
+  background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);
+  border:1.5px solid #a7f3d0;
+  border-radius:var(--radius-md);
+  padding:16px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.welcome-info{display:flex;align-items:center;gap:14px;}
+.welcome-avatar{
+  width:46px;height:46px;border-radius:12px;
+  background:linear-gradient(135deg,#059669,#10b981);
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;flex-shrink:0;box-shadow:0 4px 10px rgba(16,185,129,.25);
+}
+.welcome-title{font-size:16px;font-weight:900;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.role-pill{font-size:11.5px;font-weight:800;padding:3px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;}
+.hospital-pill{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}
+.welcome-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;}
+.welcome-meta{display:flex;align-items:center;gap:16px;}
+.meta-item{text-align:left;}
+.meta-label{display:block;font-size:10.5px;color:var(--muted);font-weight:700;}
+.meta-val{font-size:12.5px;font-weight:800;color:var(--text);}
+.meta-val.online{color:var(--primary);}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.kpi{background:var(--surface);border-radius:var(--radius-md);padding:16px 18px;border:1.5px solid var(--border);box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:14px;transition:transform .15s,border-color .15s;}
+.kpi.clickable{cursor:pointer;}
+.kpi.clickable:hover{transform:translateY(-2px);border-color:var(--primary);}
+.kpi-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.kpi-green .kpi-icon{background:rgba(16,185,129,.12);}
+.kpi-red   .kpi-icon{background:rgba(239,68,68,.12);}
+.kpi-indigo .kpi-icon{background:rgba(99,102,241,.12);}
+.kpi-amber .kpi-icon{background:rgba(245,158,11,.12);}
+.kpi-val{font-size:22px;font-weight:900;line-height:1.1;}
+.kpi-green .kpi-val{color:var(--primary);}
+.kpi-red   .kpi-val{color:var(--danger);}
+.kpi-indigo .kpi-val{color:var(--info);}
+.kpi-amber .kpi-val{color:var(--accent);}
+.kpi-lbl{font-size:11.5px;color:var(--muted);font-weight:700;margin-top:3px;}
+
+/* Cards */
+.grid-2{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start;}
+.card{background:var(--surface);border-radius:var(--radius-md);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);overflow:hidden;}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:#fafafa;gap:10px;flex-wrap:wrap;}
+.card-header h3{font-size:14.5px;font-weight:800;}
+.card-body{padding:18px;}
+
+/* Filter pills */
+.filter-pills{display:flex;gap:6px;}
+.fpill{padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:800;border:1.5px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;font-family:'Cairo',sans-serif;}
+.fpill.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+
+/* Beds Control */
+.beds-control{
+  display:flex;align-items:center;gap:16px;
+  padding:14px 18px;background:#f9fafb;border-radius:var(--radius-md);
+  border:1.5px solid var(--border);margin-bottom:14px;
+}
+.beds-num{font-size:38px;font-weight:900;color:var(--primary);line-height:1;}
+.beds-label{font-size:12px;color:var(--muted);font-weight:700;margin-top:4px;}
+.beds-btns{display:flex;flex-direction:column;gap:6px;margin-right:auto;}
+.bed-btn{
+  width:34px;height:34px;border-radius:50%;border:2px solid var(--border);
+  background:#fff;font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;transition:background .18s,border-color .18s;
+}
+.bed-btn:hover{background:var(--primary);border-color:var(--primary);color:#fff;}
+
+.readiness-toggles{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;
+}
+.toggle-chip{
+  flex:1;min-width:130px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--border);
+  background:#fff;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all .15s;
+}
+.toggle-chip.on{background:#ecfdf5;border-color:#6ee7b7;color:#047857;}
+.toggle-chip.off{background:#fef2f2;border-color:#fecaca;color:#b91c1c;}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+.tbl th{background:#f9fafb;color:var(--muted);font-weight:700;font-size:11px;padding:10px 10px;border-bottom:1.5px solid var(--border);text-align:right;white-space:nowrap;}
+.tbl td{padding:10px 10px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+.tbl tbody tr{cursor:pointer;transition:background .12s;}
+.tbl tbody tr:hover td{background:#f9fafb;}
+.tbl tbody tr.selected td{background:#ecfdf5 !important;}
+.tbl tr:last-child td{border-bottom:none;}
+
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;}
+.badge-red{background:rgba(239,68,68,.12);color:#dc2626;}
+.badge-green{background:rgba(16,185,129,.12);color:#059669;}
+.badge-indigo{background:rgba(99,102,241,.12);color:#4f46e5;}
+.badge-amber{background:rgba(245,158,11,.14);color:#b45309;}
+
+/* Medical card */
+.medical-card{
+  padding:14px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);background:#fafafa;
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+.medical-field label{font-size:10.5px;font-weight:800;color:var(--muted);display:block;margin-bottom:2px;}
+.medical-field value{font-size:13px;font-weight:800;color:var(--text);}
+.blood-type-badge{
+  display:inline-block;padding:3px 12px;border-radius:999px;
+  background:rgba(239,68,68,.12);color:var(--danger);
+  font-size:15px;font-weight:900;
+}
+
+.case-actions{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;
+}
+.act-btn{
+  padding:9px 10px;border-radius:10px;border:1.5px solid var(--border);
+  font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;
+  transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;
+}
+.act-btn.ready{background:#eef2ff;color:#4338ca;border-color:#c7d2fe;}
+.act-btn.ready:hover{background:#4f46e5;color:#fff;}
+.act-btn.admit{background:#ecfdf5;color:#047857;border-color:#a7f3d0;}
+.act-btn.admit:hover{background:#10b981;color:#fff;}
+.act-btn.transfer{background:#fffbeb;color:#b45309;border-color:#fde68a;}
+.act-btn.transfer:hover{background:#f59e0b;color:#fff;}
+.act-btn.discharge{background:#f0fdf4;color:#15803d;border-color:#86efac;grid-column:span 3;}
+.act-btn.discharge:hover{background:#16a34a;color:#fff;}
+.act-btn:disabled{opacity:.45;cursor:not-allowed;}
+
+/* Map */
+#hosp-map{width:100%;height:260px;border-radius:12px;border:1.5px solid var(--border);z-index:1;}
+.eta-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;padding:10px 14px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);
+  font-size:12.5px;font-weight:700;
+}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:24px;left:24px;z-index:9999;
+  background:#ffffff;color:var(--text);border:1.5px solid #a7f3d0;
+  border-right:5px solid var(--primary);
+  padding:12px 18px;border-radius:12px;box-shadow:var(--shadow-md);
+  font-size:13px;font-weight:800;display:none;max-width:380px;
+}
+.toast.show{display:block;animation:slideUp .25s ease;}
+.toast.err{border-color:#fecaca;border-right-color:var(--danger);}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+@media(max-width:1024px){
+  .grid-2{grid-template-columns:1fr;}
+}
+@media(max-width:960px){
+  .kpi-row{grid-template-columns:1fr 1fr;}
+  .welcome-banner{flex-direction:column;align-items:flex-start;}
+  .welcome-meta{width:100%;justify-content:space-between;}
+  .sidebar{display:none;}
+  .case-actions{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="icon">🏥</div>
+    <h2>بوابة استقبال الطوارئ</h2>
+    <p>Egypt IMERS — Hospital</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">الطوارئ والاستقبال</div>
+    <button class="nav-item active" id="nav-active-cases" onclick="switchTab('active')"><span class="nav-icon">🚨</span> الحالات الطبية الواردة</button>
+    <button class="nav-item" id="nav-resolved-cases" onclick="switchTab('resolved')"><span class="nav-icon">📋</span> سجل الحالات المستلمة</button>
+    <a class="nav-item" href="AdminDashboard.html" id="admin-link" style="display:none;"><span class="nav-icon">👑</span> غرفة العمليات المركزية</a>
+
+    <div class="nav-section">الجلسة</div>
+    <a class="nav-item" href="index.html" onclick="logout()"><span class="nav-icon">🚪</span> تسجيل الخروج</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">🏥</div>
+      <div style="flex:1;min-width:0;">
+        <div class="user-name" id="hosp-username">مستشفى الطوارئ</div>
+        <div class="user-role" id="hosp-role-lbl">HOSPITAL EMERGENCY</div>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="خروج">⇥</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1>غرفة استقبال الطوارئ والإسعاف</h1>
+      <p id="hosp-datetime">جاري التحميل...</p>
+    </div>
+    <div class="status-badge"><span class="dot"></span> متصل بالمنظومة المركزية</div>
+  </div>
+
+  <div class="content">
+    <!-- UNIFIED IDENTITY BANNER -->
+    <div class="welcome-banner">
+      <div class="welcome-info">
+        <div class="welcome-avatar">🏥</div>
+        <div>
+          <div class="welcome-title">
+            <span id="banner-hosp-name">مستشفى الطوارئ</span> 👋
+            <span class="role-pill hospital-pill">🏥 قسم الاستقبال والطوارئ — استقبال الحالات الحرجة</span>
+          </div>
+          <div class="welcome-sub" id="banner-hosp-meta">
+            📍 النطاق: جاري التحميل... · أسرّة الطوارئ: — · بنك الدم: — · الرعاية المركزة (ICU): —
+          </div>
+        </div>
+      </div>
+      <div class="welcome-meta">
+        <div class="meta-item">
+          <span class="meta-label">حالة الاتصال</span>
+          <span class="meta-val online">🟢 متصل بالشبكة المركزية</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">التوقيت</span>
+          <span class="meta-val" id="banner-clock">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi kpi-red">
+        <div class="kpi-icon">🚨</div>
+        <div>
+          <div class="kpi-val" id="kpi-incoming">0</div>
+          <div class="kpi-lbl">حالات حرجة واردة حالياً</div>
+        </div>
+      </div>
+      <div class="kpi kpi-green">
+        <div class="kpi-icon">🛏️</div>
+        <div>
+          <div class="kpi-val" id="kpi-beds">--</div>
+          <div class="kpi-lbl">أسرّة الطوارئ المتاحة</div>
+        </div>
+      </div>
+      <div class="kpi kpi-indigo clickable" onclick="toggleReadiness('blood')" title="اضغط لتغيير حالة بنك الدم">
+        <div class="kpi-icon">🩸</div>
+        <div>
+          <div class="kpi-val" id="kpi-blood">--</div>
+          <div class="kpi-lbl">بنك الدم للطوارئ (اضغط للتبديل)</div>
+        </div>
+      </div>
+      <div class="kpi kpi-amber clickable" onclick="toggleReadiness('icu')" title="اضغط لتغيير حالة الرعاية المركزة">
+        <div class="kpi-icon">🏥</div>
+        <div>
+          <div class="kpi-val" id="kpi-icu">--</div>
+          <div class="kpi-lbl">الرعاية المركزة ICU (اضغط للتبديل)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid-2">
+      <!-- Left Column: Incoming Cases Table + Live Map -->
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="card">
+          <div class="card-header">
+            <h3 id="cases-card-title">🚨 الحالات المصابة القادمة بالإسعاف</h3>
+            <div class="filter-pills">
+              <button class="fpill active" id="pill-active" onclick="switchTab('active')">الواردة الآن</button>
+              <button class="fpill" id="pill-resolved" onclick="switchTab('resolved')">المستلمة</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0;overflow-x:auto;">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>التوقيت</th>
+                  <th>الموقع</th>
+                  <th>النوع</th>
+                  <th>فصيلة الدم</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="cases-body">
+                <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;">جاري فحص البلاغات...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Admitted Patients Card (Discharge & Free Bed) -->
+        <div class="card" id="admitted-patients-card">
+          <div class="card-header" style="background:#f0fdf4;">
+            <h3>🛏️ المرضى المقيمون بالرعاية حالياً (إخراج المصاب لإخلاء السرير)</h3>
+            <span id="admitted-count-badge" class="badge badge-indigo">0 مريض</span>
+          </div>
+          <div class="card-body" style="padding:0;overflow-x:auto;">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>الكود</th>
+                  <th>اسم المصاب</th>
+                  <th>فصيلة الدم</th>
+                  <th>وقت الدخول</th>
+                  <th>إخراج وإخلاء السرير</th>
+                </tr>
+              </thead>
+              <tbody id="admitted-body">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">لا يوجد مرضى مقيمون حالياً</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mini Map Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>🗺️ خريطة توجيه الحالة ومسار الوصول</h3>
+            <span style="font-size:11.5px;color:var(--muted);" id="map-subtitle">موقع المستشفى والحالة المحددة</span>
+          </div>
+          <div class="card-body">
+            <div id="hosp-map"></div>
+            <div class="eta-bar" id="eta-bar">
+              <span>📍 حدد حالة من الجدول لعرض المسافة والوقت المتوقع للوصول</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Preparedness & Medical Card -->
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="card">
+          <div class="card-header">
+            <h3>🛏️ إدارة جاهزية الطوارئ (محفوظة لحظياً)</h3>
+            <span id="save-status-badge" style="font-size:11px;font-weight:800;color:var(--primary);">● متزامن</span>
+          </div>
+          <div class="card-body">
+            <div class="beds-control">
+              <div>
+                <div class="beds-num" id="beds-count">--</div>
+                <div class="beds-label">سرير طوارئ متاح حالياً</div>
+              </div>
+              <div class="beds-btns">
+                <button class="bed-btn" onclick="adjustBeds(1)" title="إضافة سرير متاح">+</button>
+                <button class="bed-btn" onclick="adjustBeds(-1)" title="حجز سرير">-</button>
+              </div>
+              <div style="font-size:12px;color:var(--muted);text-align:left;">
+                الأسرّة المشغولة: <b id="beds-occupied" style="color:var(--text);">--</b><br/>
+                السعة القصوى: <b id="beds-total" style="color:var(--text);">--</b>
+              </div>
+            </div>
+
+            <div class="readiness-toggles">
+              <button class="toggle-chip on" id="btn-toggle-accepting" onclick="toggleReadiness('accepting')">
+                <span>🚑 استقبال الطوارئ</span>
+                <span id="lbl-accepting">مفتوح</span>
+              </button>
+              <button class="toggle-chip on" id="btn-toggle-icu" onclick="toggleReadiness('icu')">
+                <span>🏥 الرعاية (ICU)</span>
+                <span id="lbl-icu">متاحة</span>
+              </button>
+              <button class="toggle-chip on" id="btn-toggle-blood" onclick="toggleReadiness('blood')">
+                <span>🩸 بنك الدم</span>
+                <span id="lbl-blood">متوفر</span>
+              </button>
+            </div>
+
+            <h4 style="font-size:13.5px;font-weight:800;margin-bottom:10px;color:var(--text);">
+              📋 البطاقة الطبية الفورية <span id="selected-case-code" style="font-size:11.5px;color:var(--primary);"></span>
+            </h4>
+            <div class="medical-card">
+              <div class="medical-field">
+                <label>اسم المصاب</label>
+                <value id="med-name">—</value>
+              </div>
+              <div class="medical-field">
+                <label>فصيلة الدم</label>
+                <value><span class="blood-type-badge" id="med-blood">—</span></value>
+              </div>
+              <div class="medical-field">
+                <label>الأمراض المزمنة</label>
+                <value id="med-chronic">—</value>
+              </div>
+              <div class="medical-field">
+                <label>حساسية الأدوية</label>
+                <value id="med-allergy" style="color:#dc2626;">—</value>
+              </div>
+              <div class="medical-field">
+                <label>وقت البلاغ</label>
+                <value id="med-time">—</value>
+              </div>
+              <div class="medical-field">
+                <label>وحدة النجدة المسندة</label>
+                <value id="med-najda">—</value>
+              </div>
+              <div class="medical-field" style="grid-column: span 2;">
+                <label>موقع الحادث / الإصابة</label>
+                <value id="med-loc">—</value>
+              </div>
+            </div>
+
+            <div class="case-actions" id="case-actions-bar">
+              <button class="act-btn ready" id="btn-act-ack" onclick="performCaseAction('acknowledge')" disabled>✅ تأكيد الجاهزية</button>
+              <button class="act-btn admit" id="btn-act-admit" onclick="performCaseAction('admit')" disabled>🏥 تم الاستقبال</button>
+              <button class="act-btn transfer" id="btn-act-transfer" onclick="performCaseAction('transfer')" disabled>🔄 تحويل لمستشفى بديل</button>
+              <button class="act-btn discharge" id="btn-act-discharge" onclick="performCaseAction('discharge')" style="display:none;">🚪 خروج المريض وإخلاء السرير</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<div class="toast" id="hosp-toast"></div>
+
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+const TOKEN = localStorage.getItem("egypt_mobility_token");
+let USER = null;
+
+try {
+  USER = JSON.parse(localStorage.getItem("egypt_mobility_user") || "{}");
+} catch(e){
+  USER = {};
+}
+
+// ── 1. Auth Guard ──
+if(!TOKEN || !USER || (USER.role !== "HOSPITAL" && USER.role !== "ADMIN")){
+  window.location.replace("index.html");
+  throw new Error("Unauthorized");
+}
+
+function logout(){
+  localStorage.removeItem("egypt_mobility_token");
+  localStorage.removeItem("egypt_mobility_user");
+  window.location.replace("index.html");
+}
+
+let myHospitalData = null;
+let myHospitalId = null;
+let occupiedBeds = 0;
+let availBeds = 15;
+let totalBeds = 15;
+let hasBloodBank = true;
+let hasIcu = true;
+let isAccepting = true;
+
+let currentTab = "active";
+let currentCases = [];
+let selectedCaseId = null;
+let lastActiveCount = null;
+
+if(USER.role === "ADMIN"){
+  const al = document.getElementById("admin-link");
+  if(al) al.style.display = "flex";
+}
+
+function toEnDigits(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+
+function showToast(msg, isError=false){
+  const t = document.getElementById("hosp-toast");
+  t.textContent = msg;
+  t.className = "toast show" + (isError ? " err" : "");
+  setTimeout(() => t.classList.remove("show"), 3500);
+}
+
+function playAlertTone(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(784, ctx.currentTime);
+    osc.frequency.setValueAtTime(988, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.28);
+  }catch(e){}
+}
+
+function updateClock(){
+  const dStr = toEnDigits(new Date().toLocaleString("ar-EG",{weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}));
+  const dtEl = document.getElementById("hosp-datetime");
+  if(dtEl) dtEl.textContent = dStr;
+  const bClock = document.getElementById("banner-clock");
+  if(bClock) bClock.textContent = toEnDigits(new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));
+}
+updateClock(); setInterval(updateClock, 30000);
+
+// ── 2. Map Initialization (Esri Tiles, Zero 404s) ──
+const hospMap = L.map("hosp-map", {zoomControl:true}).setView([30.05, 31.24], 11);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 19,
+  attribution: "© Esri"
+}).addTo(hospMap);
+
+const hospIcon = L.divIcon({html:'<div style="font-size:24px;">🏥</div>', className:"", iconSize:[28,28]});
+const sosIcon  = L.divIcon({html:'<div style="font-size:24px;filter:drop-shadow(0 0 6px rgba(239,68,68,.85));">🚨</div>', className:"", iconSize:[28,28]});
+const ambIcon  = L.divIcon({html:'<div style="font-size:22px;">🚑</div>', className:"", iconSize:[26,26]});
+let hospMarker = null;
+let caseMarker = null;
+let ambMarker  = null;
+let routeLine  = null;
+
+function haversineKm(lat1, lon1, lat2, lon2){
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function updateMapForCase(c){
+  if(caseMarker){ hospMap.removeLayer(caseMarker); caseMarker = null; }
+  if(ambMarker){ hospMap.removeLayer(ambMarker); ambMarker = null; }
+  if(routeLine){ hospMap.removeLayer(routeLine); routeLine = null; }
+
+  const hLat = myHospitalData?.latitude;
+  const hLon = myHospitalData?.longitude;
+  if(hLat && hLon && !hospMarker){
+    hospMarker = L.marker([hLat, hLon], {icon: hospIcon})
+      .bindPopup(`<b>🏥 ${myHospitalData.hospital_name}</b>`)
+      .addTo(hospMap);
+    hospMap.setView([hLat, hLon], 12);
+  }
+
+  const etaBar = document.getElementById("eta-bar");
+  if(!c || !c.latitude || !c.longitude){
+    etaBar.innerHTML = "<span>📍 حدد حالة من الجدول لعرض المسافة والوقت المتوقع للوصول</span>";
+    return;
+  }
+
+  caseMarker = L.marker([c.latitude, c.longitude], {icon: sosIcon})
+    .bindPopup(`<b>🚨 ${c.incident_code || 'طوارئ'}</b><br>${c.location_name || ''}`)
+    .addTo(hospMap);
+
+  if(c.ambulance && c.ambulance.latitude && c.ambulance.longitude){
+    ambMarker = L.marker([c.ambulance.latitude, c.ambulance.longitude], {icon: ambIcon})
+      .bindPopup(`<b>🚑 ${c.ambulance.unit_code}</b><br>الحالة: ${c.ambulance.status}`)
+      .addTo(hospMap);
+  }
+
+  if(hLat && hLon){
+    routeLine = L.polyline([[c.latitude, c.longitude], [hLat, hLon]], {
+      color: "#ef4444", weight: 3, dashArray: "6, 6"
+    }).addTo(hospMap);
+    hospMap.fitBounds(routeLine.getBounds(), {padding:[32, 32]});
+
+    const distKm = haversineKm(c.latitude, c.longitude, hLat, hLon);
+    const etaMin = Math.max(2, Math.round((distKm / 45) * 60));
+    etaBar.innerHTML = `
+      <span>📏 المسافة للمستشفى: <b style="color:var(--info);">${distKm.toFixed(1)} كم</b></span>
+      <span>⏱️ الوصول المتوقع (ETA): <b style="color:var(--danger);">${etaMin} دقيقة</b></span>
+    `;
+  } else {
+    hospMap.setView([c.latitude, c.longitude], 13);
+    etaBar.innerHTML = `<span>📍 موقع البلاغ: ${c.latitude.toFixed(4)}, ${c.longitude.toFixed(4)}</span>`;
+  }
+}
+
+// ── 3. Readiness UI & Persistence ──
+function renderReadinessUI(){
+  totalBeds = availBeds + occupiedBeds;
+  document.getElementById("beds-count").textContent = availBeds;
+  document.getElementById("kpi-beds").textContent = availBeds;
+  document.getElementById("beds-total").textContent = totalBeds;
+  document.getElementById("beds-occupied").textContent = occupiedBeds;
+
+  document.getElementById("kpi-blood").textContent = hasBloodBank ? "متوفر ✅" : "غير متاح ❌";
+  document.getElementById("kpi-icu").textContent = hasIcu ? "نشطة ✅" : "ممتلئة ⚠️";
+
+  const btnAcc = document.getElementById("btn-toggle-accepting");
+  btnAcc.className = "toggle-chip " + (isAccepting ? "on" : "off");
+  document.getElementById("lbl-accepting").textContent = isAccepting ? "مفتوح" : "مغلق مؤقتاً";
+
+  const btnIcu = document.getElementById("btn-toggle-icu");
+  btnIcu.className = "toggle-chip " + (hasIcu ? "on" : "off");
+  document.getElementById("lbl-icu").textContent = hasIcu ? "متاحة" : "ممتلئة";
+
+  const btnBlood = document.getElementById("btn-toggle-blood");
+  btnBlood.className = "toggle-chip " + (hasBloodBank ? "on" : "off");
+  document.getElementById("lbl-blood").textContent = hasBloodBank ? "متوفر" : "غير متاح";
+
+  if(myHospitalData){
+    document.getElementById("banner-hosp-meta").textContent =
+      `📍 ${myHospitalData.city} — ${myHospitalData.district} · أسرّة الطوارئ: ${availBeds} · بنك الدم: ${hasBloodBank ? 'متوفر' : 'غير متاح'} · الرعاية المركزة (ICU): ${hasIcu ? 'متاحة' : 'ممتلئة'} · طوارئ: ${myHospitalData.emergency_phone || '123'}`;
+  }
+}
+
+let saveTimer = null;
+async function persistReadiness(){
+  const badge = document.getElementById("save-status-badge");
+  badge.textContent = "⏳ جاري الحفظ...";
+  badge.style.color = "var(--accent)";
+  try{
+    const res = await fetch(`${API_BASE}/hospitals/me/readiness`, {
+      method: "PATCH",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN},
+      body: JSON.stringify({
+        hospital_id: myHospitalId,
+        available_emergency_beds: availBeds,
+        has_icu: hasIcu,
+        has_blood_bank: hasBloodBank,
+        is_accepting_emergencies: isAccepting
+      })
+    });
+    if(!res.ok) throw new Error("فشل الحفظ");
+    badge.textContent = "● محفوظ بالنظام";
+    badge.style.color = "var(--primary)";
+  }catch(e){
+    badge.textContent = "⚠️ تعذر الحفظ";
+    badge.style.color = "var(--danger)";
+    showToast("❌ تعذر حفظ تحديث الجاهزية في السيرفر", true);
+  }
+}
+
+function adjustBeds(delta){
+  availBeds = Math.max(0, availBeds + delta);
+  renderReadinessUI();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persistReadiness, 250);
+}
+
+function toggleReadiness(type){
+  if(type === "blood") hasBloodBank = !hasBloodBank;
+  else if(type === "icu") hasIcu = !hasIcu;
+  else if(type === "accepting") isAccepting = !isAccepting;
+  renderReadinessUI();
+  persistReadiness();
+  showToast("✅ تم تحديث حالة جاهزية المستشفى");
+}
+
+// ── 4. Initialize Hospital Profile ──
+async function initHospitalProfile(){
+  try{
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      headers: {"Authorization": "Bearer " + TOKEN}
+    });
+    if(!res.ok){ logout(); return; }
+    const data = await res.json();
+
+    if(data.hospital){
+      myHospitalData = data.hospital;
+      myHospitalId = myHospitalData.hospital_id;
+      const hName = myHospitalData.hospital_name || data.full_name || USER.username;
+
+      document.getElementById("hosp-username").textContent = hName;
+      document.getElementById("banner-hosp-name").textContent = hName;
+
+      availBeds = myHospitalData.available_emergency_beds ?? 15;
+      occupiedBeds = myHospitalData.occupied_emergency_beds ?? 0;
+      totalBeds = availBeds + occupiedBeds;
+      hasBloodBank = myHospitalData.has_blood_bank !== false;
+      hasIcu = myHospitalData.has_icu !== false;
+      isAccepting = myHospitalData.is_accepting_emergencies !== false;
+
+      renderReadinessUI();
+      updateMapForCase(null);
+    } else {
+      document.getElementById("hosp-username").textContent = data.full_name || USER.username;
+      document.getElementById("banner-hosp-name").textContent = "إشراف العمليات المركزية للطوارئ الطبية";
+      document.getElementById("banner-hosp-meta").textContent = "📍 شبكة مستشفيات الطوارئ بالجمهورية · مراقبة حية";
+      renderReadinessUI();
+    }
+  }catch(err){
+    console.warn("Init hospital profile error:", err);
+  }
+}
+
+// ── 5. Load & Select Cases ──
+function switchTab(tab){
+  currentTab = tab;
+  document.getElementById("pill-active").className = "fpill" + (tab === "active" ? " active" : "");
+  document.getElementById("pill-resolved").className = "fpill" + (tab === "resolved" ? " active" : "");
+  document.getElementById("nav-active-cases").className = "nav-item" + (tab === "active" ? " active" : "");
+  document.getElementById("nav-resolved-cases").className = "nav-item" + (tab === "resolved" ? " active" : "");
+  document.getElementById("cases-card-title").textContent = tab === "active"
+    ? "🚨 الحالات المصابة القادمة بالإسعاف"
+    : "📋 سجل الحالات التي تم استقبالها";
+  selectedCaseId = null;
+  loadCases();
+}
+
+function selectCase(caseId){
+  selectedCaseId = caseId;
+  const c = currentCases.find(x => x.id === caseId);
+  renderCasesTable();
+  updateMedicalCard(c);
+  updateMapForCase(c);
+}
+
+function updateMedicalCard(c){
+  const ackBtn = document.getElementById("btn-act-ack");
+  const admBtn = document.getElementById("btn-act-admit");
+  const trnBtn = document.getElementById("btn-act-transfer");
+  const disBtn = document.getElementById("btn-act-discharge");
+
+  if(!c){
+    document.getElementById("selected-case-code").textContent = "";
+    document.getElementById("med-name").textContent = "—";
+    document.getElementById("med-blood").textContent = "—";
+    document.getElementById("med-chronic").textContent = "—";
+    document.getElementById("med-allergy").textContent = "—";
+    document.getElementById("med-time").textContent = "—";
+    document.getElementById("med-najda").textContent = "—";
+    document.getElementById("med-loc").textContent = "—";
+    ackBtn.style.display = admBtn.style.display = trnBtn.style.display = "flex";
+    disBtn.style.display = "none";
+    ackBtn.disabled = admBtn.disabled = trnBtn.disabled = true;
+    return;
+  }
+
+  document.getElementById("selected-case-code").textContent = `(${c.incident_code || ('#' + c.id)})`;
+  document.getElementById("med-loc").textContent = c.location_name || "موقع مباشر";
+  document.getElementById("med-blood").textContent = c.blood_type || "غير محدد";
+  document.getElementById("med-time").textContent = c.accident_datetime
+    ? toEnDigits(new Date(c.accident_datetime).toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}))
+    : "الآن";
+  document.getElementById("med-najda").textContent = c.najda_unit_name || "دورية طوارئ";
+
+  let mName = "مصاب طوارئ", mChronic = "لا يوجد", mAllergy = "لا يوجد";
+  if(c.investigation_notes){
+    const notes = c.investigation_notes;
+    if(notes.includes("السائق:")) mName = notes.split("السائق:")[1].split("|")[0].split("\n")[0].trim();
+    else if(notes.includes("اسم المبلغ:")) mName = notes.split("اسم المبلغ:")[1].split("|")[0].trim();
+    if(notes.includes("أمراض مزمنة:")) mChronic = notes.split("أمراض مزمنة:")[1].split("|")[0].split("\n")[0].trim();
+    if(notes.includes("حساسية:")) mAllergy = notes.split("حساسية:")[1].split("\n")[0].trim();
+  }
+  document.getElementById("med-name").textContent = mName;
+  document.getElementById("med-chronic").textContent = mChronic;
+  document.getElementById("med-allergy").textContent = mAllergy;
+
+  if(c.status === "Resolved"){
+    ackBtn.style.display = admBtn.style.display = trnBtn.style.display = "none";
+    disBtn.style.display = "flex";
+    disBtn.disabled = false;
+    disBtn.textContent = "🚪 خروج المريض وإخلاء السرير";
+  } else if(c.status === "Discharged"){
+    ackBtn.style.display = admBtn.style.display = trnBtn.style.display = "none";
+    disBtn.style.display = "flex";
+    disBtn.disabled = true;
+    disBtn.textContent = "🏠 تم تسجيل خروج المريض";
+  } else {
+    ackBtn.style.display = admBtn.style.display = trnBtn.style.display = "flex";
+    disBtn.style.display = "none";
+    ackBtn.disabled = c.status === "Hospital Ready";
+    admBtn.disabled = false;
+    trnBtn.disabled = false;
+  }
+}
+
+function renderCasesTable(){
+  const tbody = document.getElementById("cases-body");
+  if(!currentCases.length){
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;">
+      ${currentTab === "active" ? "✅ لا توجد حالات حرجة واردة حالياً" : "لا توجد حالات مستلمة مسجلة"}
+    </td></tr>`;
+    return;
+  }
+
+  const statusMap = {
+    "Open": {lbl: "قادم بالإسعاف 🚑", cls: "badge-red"},
+    "Dispatched": {lbl: "دورية + إسعاف 🚔", cls: "badge-amber"},
+    "Hospital Ready": {lbl: "طوارئ جاهزة ✅", cls: "badge-indigo"},
+    "Transferred": {lbl: "محوّل للمستشفى 🔄", cls: "badge-amber"},
+    "Resolved": {lbl: "محتجز بالرعاية 🛏️", cls: "badge-indigo"},
+    "Discharged": {lbl: "خرج من المستشفى 🏠", cls: "badge-green"},
+  };
+
+  tbody.innerHTML = currentCases.map((r, i) => {
+    const tStr = r.accident_datetime
+      ? toEnDigits(new Date(r.accident_datetime).toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}))
+      : "الآن";
+    const st = statusMap[r.status] || {lbl: r.status || "طارئ", cls: "badge-indigo"};
+    const isSel = r.id === selectedCaseId ? "selected" : "";
+    const disBtnHtml = r.status === "Resolved"
+      ? `<button onclick="event.stopPropagation();dischargeCase(${r.id})" style="margin-top:4px;padding:3px 9px;border-radius:7px;border:1px solid #86efac;background:#f0fdf4;color:#15803d;font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;cursor:pointer;">🚪 إخراج وإخلاء السرير</button>`
+      : "";
+    return `<tr class="${isSel}" onclick="selectCase(${r.id})">
+      <td><b>${i + 1}</b></td>
+      <td style="white-space:nowrap;font-weight:700;">${tStr}</td>
+      <td>${r.location_name || "موقع مباشر"}</td>
+      <td>${r.incident_type || "طوارئ"}</td>
+      <td><span class="badge badge-red" style="font-weight:900;">${r.blood_type || "O+"}</span></td>
+      <td><span class="badge ${st.cls}">${st.lbl}</span>${disBtnHtml ? "<br/>" + disBtnHtml : ""}</td>
+    </tr>`;
+  }).join("");
+}
+
+function extractPatientName(notes){
+  if(!notes) return "مصاب طوارئ";
+  if(notes.includes("السائق:")) return notes.split("السائق:")[1].split("|")[0].split("\n")[0].trim();
+  if(notes.includes("اسم المبلغ:")) return notes.split("اسم المبلغ:")[1].split("|")[0].trim();
+  return "مصاب طوارئ";
+}
+
+async function loadAdmittedPatients(){
+  const tbody = document.getElementById("admitted-body");
+  const badge = document.getElementById("admitted-count-badge");
+  if(!tbody) return;
+  try{
+    let url = `${API_BASE}/accidents?status=resolved&limit=40`;
+    if(myHospitalId) url += `&hospital_id=${myHospitalId}`;
+    const res = await fetch(url, {headers:{"Authorization":"Bearer "+TOKEN}});
+    if(!res.ok) return;
+    const raw = await res.json();
+    const list = (Array.isArray(raw) ? raw : (raw.accidents || [])).filter(r => r.status === "Resolved");
+    if(badge) badge.textContent = `${list.length} مريض مقيم`;
+    if(!list.length){
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">✅ لا يوجد مرضى مقيمون حالياً — كل الأسرّة متاحة</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(r => {
+      const tStr = r.accident_datetime
+        ? toEnDigits(new Date(r.accident_datetime).toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}))
+        : "—";
+      const pName = extractPatientName(r.investigation_notes);
+      return `
+        <tr onclick="selectCase(${r.id})">
+          <td><b>${r.incident_code || ('#' + r.id)}</b></td>
+          <td><b>${pName}</b></td>
+          <td><span class="badge badge-red">${r.blood_type || "O+"}</span></td>
+          <td>${tStr}</td>
+          <td>
+            <button onclick="event.stopPropagation();dischargeCase(${r.id})" style="padding:6px 12px;border-radius:8px;border:1.5px solid #86efac;background:#16a34a;color:#fff;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">
+              🚪 إخراج المريض وإخلاء السرير
+            </button>
+          </td>
+        </tr>`;
+    }).join("");
+  }catch(e){}
+}
+
+async function dischargeCase(caseId){
+  selectedCaseId = caseId;
+  await performCaseAction("discharge");
+}
+
+async function loadCases(){
+  try{
+    const statusParam = currentTab === "active" ? "active" : "resolved";
+    let url = `${API_BASE}/accidents?status=${statusParam}&limit=30`;
+    if(myHospitalId){
+      url += `&hospital_id=${myHospitalId}`;
+    }
+    const res = await fetch(url, {headers:{"Authorization":"Bearer "+TOKEN}});
+    let data = [];
+    if(res.ok){
+      const raw = await res.json();
+      data = Array.isArray(raw) ? raw : (raw.accidents || []);
+    }
+
+    if(!data.length && myHospitalId && currentTab === "active"){
+      const fallbackRes = await fetch(`${API_BASE}/accidents?status=active&limit=15`, {headers:{"Authorization":"Bearer "+TOKEN}});
+      if(fallbackRes.ok){
+        const fRaw = await fallbackRes.json();
+        data = Array.isArray(fRaw) ? fRaw : [];
+      }
+    }
+
+    if(currentTab === "active"){
+      if(lastActiveCount !== null && data.length > lastActiveCount){
+        playAlertTone();
+        showToast("🚨 تنبيه: وصول حالة طوارئ جديدة متجهة للمستشفى!");
+      }
+      lastActiveCount = data.length;
+      document.getElementById("kpi-incoming").textContent = data.length;
+    }
+
+    currentCases = data;
+    if(!currentCases.length){
+      selectedCaseId = null;
+      renderCasesTable();
+      updateMedicalCard(null);
+      updateMapForCase(null);
+      return;
+    }
+
+    if(!selectedCaseId || !currentCases.some(c => c.id === selectedCaseId)){
+      selectedCaseId = currentCases[0].id;
+    }
+    const activeCase = currentCases.find(c => c.id === selectedCaseId) || currentCases[0];
+    renderCasesTable();
+    updateMedicalCard(activeCase);
+    updateMapForCase(activeCase);
+  }catch(e){
+    console.warn("Load cases error:", e);
+  }
+}
+
+async function performCaseAction(action){
+  if(!selectedCaseId) return;
+  try{
+    const res = await fetch(`${API_BASE}/accidents/${selectedCaseId}/hospital-action`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN},
+      body: JSON.stringify({action})
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.detail || "تعذر تنفيذ الإجراء");
+
+    if(data.available_emergency_beds !== undefined && data.available_emergency_beds !== null){
+      availBeds = data.available_emergency_beds;
+    }
+    if(data.occupied_emergency_beds !== undefined && data.occupied_emergency_beds !== null){
+      occupiedBeds = data.occupied_emergency_beds;
+    }
+    renderReadinessUI();
+    showToast("✅ " + (data.message || "تم التحديث بنجاح"));
+    if(action === "admit" || action === "transfer" || action === "discharge"){
+      selectedCaseId = null;
+    }
+    loadCases();
+    loadAdmittedPatients();
+  }catch(err){
+    showToast("❌ " + err.message, true);
+  }
+}
+
+// Init flow + Real-Time WebSocket
+function connectHospWS(){
+  try{
+    const ws = new WebSocket("ws://127.0.0.1:8000/ws/live");
+    ws.onmessage = () => { loadCases(); loadAdmittedPatients(); };
+    ws.onclose = () => setTimeout(connectHospWS, 3000);
+  }catch(e){}
+}
+
+initHospitalProfile().then(() => {
+  loadCases();
+  loadAdmittedPatients();
+  connectHospWS();
+});
+setInterval(() => { loadCases(); loadAdmittedPatients(); }, 8000);
+</script>
+</body>
+</html>

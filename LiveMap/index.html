@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منظومة النقل الذكي والاستجابة للطوارئ — مصر</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --primary:#059669;
+  --primary-light:#10b981;
+  --primary-soft:#ecfdf5;
+  --sky:#0284c7;
+  --sky-soft:#f0f9ff;
+  --amber:#d97706;
+  --amber-soft:#fffbeb;
+  --rose:#e11d48;
+  --rose-soft:#fff1f2;
+  --bg:#f8fafc;
+  --surface:#ffffff;
+  --border:#e2e8f0;
+  --text:#1e293b;
+  --muted:#64748b;
+  --radius:18px;
+  --radius-sm:11px;
+  --shadow:0 8px 28px rgba(15,23,42,.05);
+  --shadow-lg:0 18px 44px rgba(15,23,42,.08);
+}
+body{
+  font-family:'Cairo',sans-serif;
+  background:linear-gradient(180deg,#f0fdf4 0%,#f8fafc 45%,#ffffff 100%);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ── Navbar ── */
+.topbar{
+  background:rgba(255,255,255,.94);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  padding:14px 36px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  position:sticky;
+  top:0;
+  z-index:50;
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-icon{
+  width:44px;height:44px;border-radius:13px;
+  background:linear-gradient(135deg,#10b981,#059669);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;color:#fff;
+  box-shadow:0 6px 16px rgba(16,185,129,.22);
+}
+.brand-name{font-size:16px;font-weight:900;color:var(--text);}
+.brand-sub{font-size:12px;color:var(--muted);font-weight:600;}
+.nav-actions{display:flex;align-items:center;gap:10px;}
+.status-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  background:#f8fafc;border:1px solid var(--border);
+  border-radius:999px;padding:6px 14px;
+  font-size:12px;font-weight:700;color:var(--muted);
+}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;}
+.status-dot.online{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18);}
+.status-dot.offline{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.15);}
+
+/* ── Main Layout ── */
+.main-wrap{
+  flex:1;
+  max-width:1220px;
+  width:100%;
+  margin:0 auto;
+  padding:36px 24px 52px;
+  display:grid;
+  grid-template-columns:1.08fr 0.92fr;
+  gap:36px;
+  align-items:center;
+}
+
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--primary-soft);color:var(--primary);
+  border:1px solid #a7f3d0;border-radius:999px;
+  padding:6px 15px;font-size:12px;font-weight:800;
+  margin-bottom:16px;
+}
+.hero-title{
+  font-size:38px;font-weight:900;line-height:1.25;
+  color:var(--text);margin-bottom:14px;
+}
+.hero-title span{color:var(--primary);}
+.hero-desc{
+  font-size:15.5px;color:var(--muted);line-height:1.85;
+  margin-bottom:24px;max-width:560px;
+}
+
+.session-banner{
+  display:none;
+  background:var(--primary-soft);
+  border:1.5px solid #a7f3d0;
+  border-radius:var(--radius-sm);
+  padding:14px 18px;
+  margin-bottom:22px;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.session-banner.show{display:flex;}
+.session-go{
+  padding:8px 16px;border:none;border-radius:9px;
+  background:var(--primary);color:#fff;font-family:'Cairo',sans-serif;
+  font-size:13px;font-weight:800;cursor:pointer;
+}
+.session-out{
+  padding:8px 14px;border:1.5px solid #fecaca;border-radius:9px;
+  background:#fff;color:#be123c;font-family:'Cairo',sans-serif;
+  font-size:12px;font-weight:700;cursor:pointer;
+}
+
+.features-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+.feat-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:16px;
+  box-shadow:var(--shadow);
+  transition:transform .2s,border-color .2s;
+}
+.feat-card:hover{transform:translateY(-2px);border-color:#a7f3d0;}
+.feat-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.feat-ico{
+  width:38px;height:38px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.ico-green{background:var(--primary-soft);}
+.ico-sky{background:var(--sky-soft);}
+.ico-rose{background:var(--rose-soft);}
+.ico-amber{background:var(--amber-soft);}
+.feat-title{font-size:14px;font-weight:900;color:var(--text);}
+.feat-desc{font-size:12.5px;color:var(--muted);line-height:1.6;}
+
+.trust-row{
+  display:flex;gap:22px;flex-wrap:wrap;
+  margin-top:24px;padding-top:18px;
+  border-top:1px solid var(--border);
+}
+.trust-item{font-size:13px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px;}
+.trust-item b{color:var(--primary);}
+
+/* ── Auth Card ── */
+.auth-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:22px;
+  padding:28px;
+  box-shadow:var(--shadow-lg);
+}
+.auth-header{text-align:center;margin-bottom:20px;}
+.auth-badge{
+  width:52px;height:52px;border-radius:15px;margin:0 auto 12px;
+  background:var(--primary-soft);border:1px solid #a7f3d0;
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+}
+.auth-header h2{font-size:21px;font-weight:900;color:var(--text);}
+.auth-header p{font-size:13px;color:var(--muted);margin-top:4px;}
+
+.tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  background:#f1f5f9;padding:5px;border-radius:12px;margin-bottom:20px;
+}
+.tab-btn{
+  padding:10px;border:none;border-radius:9px;background:transparent;
+  font-family:'Cairo',sans-serif;font-size:13.5px;font-weight:800;
+  color:var(--muted);cursor:pointer;transition:all .2s;
+}
+.tab-btn.active{
+  background:#ffffff;color:var(--primary);
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+
+.auth-alert{
+  display:none;padding:11px 14px;border-radius:var(--radius-sm);
+  font-size:12.5px;font-weight:700;margin-bottom:16px;line-height:1.6;
+}
+.auth-alert.error{display:block;background:#fff1f2;color:#be123c;border:1px solid #fecdd3;}
+.auth-alert.success{display:block;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-group{margin-bottom:14px;}
+.form-group label{
+  display:block;font-size:12.5px;font-weight:800;
+  color:var(--text);margin-bottom:5px;
+}
+.req{color:var(--rose);}
+.form-group input,.form-group select{
+  width:100%;padding:10px 13px;
+  border:1.5px solid var(--border);border-radius:10px;
+  font-family:'Cairo',sans-serif;font-size:13.5px;color:var(--text);
+  background:#f8fafc;transition:border-color .2s,background .2s,box-shadow .2s;
+}
+.form-group input:focus,.form-group select:focus{
+  outline:none;background:#ffffff;border-color:var(--primary-light);
+  box-shadow:0 0 0 3px rgba(16,185,129,.14);
+}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-left:38px;}
+.pw-toggle{
+  position:absolute;left:9px;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;font-size:15px;color:var(--muted);padding:4px;
+}
+
+.submit-btn{
+  width:100%;padding:12px;border:none;border-radius:11px;
+  background:linear-gradient(135deg,#10b981,#059669);
+  color:#fff;font-family:'Cairo',sans-serif;font-size:14.5px;font-weight:800;
+  cursor:pointer;transition:transform .15s,box-shadow .2s;
+  box-shadow:0 6px 18px rgba(16,185,129,.22);
+  margin-top:4px;
+}
+.submit-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(16,185,129,.28);}
+.submit-btn:disabled{background:#94a3b8;box-shadow:none;cursor:not-allowed;transform:none;}
+
+.btn-secondary{
+  width:100%;padding:10px;border:1.5px solid var(--border);border-radius:10px;
+  background:#f8fafc;color:var(--text);font-family:'Cairo',sans-serif;
+  font-size:13px;font-weight:800;cursor:pointer;margin-top:8px;
+}
+.btn-secondary:hover{background:#f1f5f9;}
+
+.otp-box{
+  background:var(--sky-soft);
+  border:1px solid #bae6fd;
+  border-radius:13px;
+  padding:16px;
+  margin-bottom:14px;
+}
+.otp-box-title{font-size:13px;font-weight:900;color:#0369a1;margin-bottom:6px;}
+.otp-box-sub{font-size:12px;color:#0c4a6e;line-height:1.6;margin-bottom:12px;}
+
+footer{
+  text-align:center;padding:18px;
+  border-top:1px solid var(--border);
+  background:#ffffff;color:var(--muted);font-size:12px;font-weight:600;
+}
+
+@media(max-width:960px){
+  .main-wrap{grid-template-columns:1fr;padding:24px 16px;}
+  .hero-title{font-size:28px;}
+}
+@media(max-width:560px){
+  .topbar{padding:12px 16px;flex-wrap:wrap;}
+  .features-grid,.form-row{grid-template-columns:1fr;}
+  .auth-card{padding:20px;}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">🚦</div>
+    <div>
+      <div class="brand-name">منظومة النقل الذكي والاستجابة للطوارئ</div>
+      <div class="brand-sub">جمهورية مصر العربية · Egypt IMERS</div>
+    </div>
+  </div>
+  <div class="nav-actions">
+    <div class="status-pill">
+      <span class="status-dot" id="server-status-dot"></span>
+      <span id="server-status-text">جاري التحقق...</span>
+    </div>
+  </div>
+</header>
+
+<main class="main-wrap">
+  <section>
+    <div class="hero-eyebrow">🇪🇬 منصة السلامة المرورية والطوارئ الذكية</div>
+    <h1 class="hero-title">قيادة أكثر <span>أماناً</span> واستجابة أسرع على طرق مصر</h1>
+    <p class="hero-desc">نظام متكامل يربط السائقين بوحدات النجدة والمستشفيات عبر خرائط المخاطر اللحظية، مراقبة انتباه السائق بالذكاء الاصطناعي، ونداءات الاستغاثة الفورية.</p>
+
+    <div class="session-banner" id="active-session-banner">
+      <div style="font-size:13.5px;font-weight:800;color:#065f46;" id="session-banner-text">👋 لديك جلسة نشطة</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="session-go" onclick="continueActiveSession()">متابعة لحسابي ←</button>
+        <button class="session-out" onclick="clearActiveSession()">تسجيل الخروج</button>
+      </div>
+    </div>
+
+    <div class="features-grid">
+      <div class="feat-card">
+        <div class="feat-head">
+          <div class="feat-ico ico-green">🗺️</div>
+          <div class="feat-title">خريطة المخاطر الذكية</div>
+        </div>
+        <div class="feat-desc">تحديد أأمن مسار، تنبيهات الحوادث والازدحام، وأقرب محطات الوقود والمستشفيات.</div>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <div class="feat-ico ico-sky">🤖</div>
+          <div class="feat-title">مساعد السائق ADAS</div>
+        </div>
+        <div class="feat-desc">رصد النعاس والتشتت صوتياً وبصرياً لحماية السائق والركاب طوال الرحلة.</div>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <div class="feat-ico ico-rose">🚨</div>
+          <div class="feat-title">استجابة طوارئ فورية</div>
+        </div>
+        <div class="feat-desc">إرسال الموقع والبطاقة الطبية مباشرة لأقرب وحدة نجدة ومستشفى في ثوانٍ.</div>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <div class="feat-ico ico-amber">🩺</div>
+          <div class="feat-title">البطاقة الطبية الطارئة</div>
+        </div>
+        <div class="feat-desc">حفظ فصيلة الدم والأمراض المزمنة وجهات اتصال الأسرة لتسريع الإسعاف.</div>
+      </div>
+    </div>
+
+    <div class="trust-row">
+      <div class="trust-item">🛡️ <b>توثيق رسمي</b> بالرقم القومي</div>
+      <div class="trust-item">⚡ <b>استجابة</b> فورية على مدار الساعة</div>
+      <div class="trust-item">🔒 <b>حماية كاملة</b> لبيانات السائق</div>
+    </div>
+  </section>
+
+  <section class="auth-card">
+    <div class="auth-header">
+      <div class="auth-badge" id="auth-badge">🔐</div>
+      <h2 id="auth-title">تسجيل الدخول</h2>
+      <p id="auth-sub">أدخل اسم المستخدم وكلمة المرور للمتابعة</p>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tab-login-btn" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+      <button type="button" class="tab-btn" id="tab-register-btn" onclick="switchAuthTab('register')">حساب سائق جديد</button>
+    </div>
+
+    <div class="auth-alert" id="auth-alert"></div>
+
+    <!-- Login Form -->
+    <form id="login-form" method="post" onsubmit="handleLoginSubmit(event)">
+      <div class="form-group">
+        <label>اسم المستخدم <span class="req">*</span></label>
+        <input id="login-username" name="username" type="text" placeholder="أدخل اسم المستخدم" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label>كلمة المرور <span class="req">*</span></label>
+        <div class="pw-wrap">
+          <input id="login-password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+          <button type="button" class="pw-toggle" onclick="togglePasswordVis('login-password', this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;margin:6px 0 16px;font-size:13px;font-weight:700;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);user-select:none;">
+          <input type="checkbox" id="remember-me" checked style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
+          <span>تذكرني (حفظ بيانات الدخول)</span>
+        </label>
+      </div>
+      <button type="submit" class="submit-btn" id="login-submit-btn">تسجيل الدخول</button>
+    </form>
+
+    <!-- Driver Register Form -->
+    <form id="register-form" style="display:none;" onsubmit="handleRegisterSubmit(event)">
+      <div id="reg-step-1">
+        <div class="form-row">
+          <div class="form-group">
+            <label>اسم المستخدم <span class="req">*</span></label>
+            <input id="reg-username" type="text" placeholder="بدون مسافات (3 أحرف+)" minlength="3" required>
+          </div>
+          <div class="form-group">
+            <label>الاسم الكامل <span class="req">*</span></label>
+            <input id="reg-fullname" type="text" placeholder="الاسم الثلاثي" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>الرقم القومي (14 رقم) <span class="req">*</span></label>
+            <input id="reg-national-id" type="text" inputmode="numeric" placeholder="14 رقم إجباري" maxlength="14" minlength="14" required>
+          </div>
+          <div class="form-group">
+            <label>فصيلة الدم <span class="req">*</span></label>
+            <select id="reg-blood-type">
+              <option>O+</option><option>O-</option>
+              <option>A+</option><option>A-</option>
+              <option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>رقم الهاتف <span class="req">*</span></label>
+            <input id="reg-phone" type="tel" inputmode="numeric" placeholder="01012345678" maxlength="11" required>
+          </div>
+          <div class="form-group">
+            <label>البريد الإلكتروني <span class="req">*</span></label>
+            <input id="reg-email" type="email" placeholder="example@gmail.com" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>كلمة المرور (6 أحرف+) <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input id="reg-password" type="password" placeholder="••••••••" minlength="6" required>
+              <button type="button" class="pw-toggle" onclick="togglePasswordVis('reg-password', this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>تأكيد كلمة المرور <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input id="reg-password-confirm" type="password" placeholder="••••••••" minlength="6" required>
+              <button type="button" class="pw-toggle" onclick="togglePasswordVis('reg-password-confirm', this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="submit-btn" id="btn-send-otp" onclick="requestRegistrationOtp()">إرسال كود التأكيد</button>
+      </div>
+
+      <div id="reg-step-2" style="display:none;">
+        <div class="otp-box">
+          <div class="otp-box-title">🔐 التحقق من البريد الإلكتروني ورقم الهاتف</div>
+          <div class="otp-box-sub" id="otp-sent-info">
+            تم إرسال كود التأكيد إلى بريدك الإلكتروني ورقم هاتفك.
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>كود البريد الإلكتروني <span class="req">*</span></label>
+              <input id="reg-email-otp" type="text" inputmode="numeric" placeholder="6 أرقام" maxlength="6">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>كود رقم الهاتف <span class="req">*</span></label>
+              <input id="reg-phone-otp" type="text" inputmode="numeric" placeholder="6 أرقام" maxlength="6">
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="submit-btn" id="reg-submit-btn">تأكيد وإنشاء الحساب</button>
+        <button type="button" class="btn-secondary" onclick="backToRegStep1()">← تعديل البيانات أو إعادة الإرسال</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer>
+  منظومة النقل الذكي والاستجابة للطوارئ — جمهورية مصر العربية &copy; 2026 &nbsp;|&nbsp; جميع الحقوق محفوظة
+</footer>
+
+<script>
+const API_BASE = window.location.origin.startsWith("http") ? window.location.origin : "http://127.0.0.1:8000";
+
+function showAuthAlert(msg, type="error"){
+  const el = document.getElementById("auth-alert");
+  if(!el) return;
+  if(!msg){ el.className = "auth-alert"; el.innerHTML = ""; return; }
+  el.className = `auth-alert ${type}`;
+  el.innerHTML = msg;
+}
+
+function togglePasswordVis(inputId, btn){
+  const inp = document.getElementById(inputId);
+  if(!inp) return;
+  const isPw = inp.type === "password";
+  inp.type = isPw ? "text" : "password";
+  btn.textContent = isPw ? "🙈" : "👁️";
+}
+
+function switchAuthTab(tab){
+  const isLogin = tab === "login";
+  document.getElementById("login-form").style.display    = isLogin ? "block" : "none";
+  document.getElementById("register-form").style.display = isLogin ? "none"  : "block";
+  document.getElementById("tab-login-btn").classList.toggle("active", isLogin);
+  document.getElementById("tab-register-btn").classList.toggle("active", !isLogin);
+  document.getElementById("auth-badge").textContent = isLogin ? "🔐" : "🚗";
+  document.getElementById("auth-title").textContent = isLogin ? "تسجيل الدخول" : "إنشاء حساب سائق";
+  document.getElementById("auth-sub").textContent   = isLogin
+    ? "أدخل اسم المستخدم وكلمة المرور للمتابعة"
+    : "التسجيل بالرقم القومي وتأكيد الهاتف والبريد الإلكتروني";
+  showAuthAlert("");
+}
+
+function backToRegStep1(){
+  document.getElementById("reg-step-1").style.display = "block";
+  document.getElementById("reg-step-2").style.display = "none";
+  showAuthAlert("");
+}
+
+function redirectToRolePortal(role){
+  const map = {
+    DRIVER: "DriverPortal.html",
+    ADMIN: "AdminDashboard.html",
+    NAJDA: "NajdaRadar.html",
+    HOSPITAL: "HospitalPortal.html",
+    AMBULANCE: "AmbulancePortal.html"
+  };
+  window.location.href = map[role] || "DriverPortal.html";
+}
+
+async function handleLoginSubmit(e){
+  e.preventDefault();
+  showAuthAlert("");
+  const btn = document.getElementById("login-submit-btn");
+  btn.textContent = "⏳ جاري التحقق...";
+  btn.disabled = true;
+
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value;
+
+  try{
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.detail || "اسم المستخدم أو كلمة المرور غير صحيحة");
+
+    localStorage.setItem("egypt_mobility_token", data.access_token);
+    localStorage.setItem("egypt_mobility_user", JSON.stringify(data));
+
+    // حفظ بيانات الدخول عند تفعيل خيار تذكرني (تلقائياً ومباشرة في الحقول)
+    const rememberMe = document.getElementById("remember-me")?.checked;
+    if (rememberMe) {
+      try {
+        localStorage.setItem("egypt_mobility_remember_flag", "true");
+        localStorage.setItem("egypt_mobility_saved_username", username);
+        localStorage.setItem("egypt_mobility_saved_password", password);
+        localStorage.setItem("egypt_mobility_remembered_creds", JSON.stringify({ username, password }));
+      } catch (_) {}
+    } else {
+      localStorage.removeItem("egypt_mobility_remember_flag");
+      localStorage.removeItem("egypt_mobility_saved_username");
+      localStorage.removeItem("egypt_mobility_saved_password");
+      localStorage.removeItem("egypt_mobility_remembered_creds");
+    }
+
+    if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+      try {
+        const cred = new PasswordCredential({
+          id: username,
+          password: password,
+          name: data.full_name || username
+        });
+        await navigator.credentials.store(cred);
+      } catch (_) {}
+    }
+
+    showAuthAlert("✅ تم تسجيل الدخول بنجاح! جاري التوجيه...", "success");
+    setTimeout(() => redirectToRolePortal(data.role), 800);
+  }catch(err){
+    const msg = err.message === "Failed to fetch"
+      ? "تعذر الاتصال بالخادم حالياً، يرجى المحاولة بعد قليل."
+      : err.message;
+    showAuthAlert("❌ " + msg, "error");
+    btn.textContent = "تسجيل الدخول";
+    btn.disabled = false;
+  }
+}
+
+function validateStep1(){
+  const username    = document.getElementById("reg-username").value.trim();
+  const fullName    = document.getElementById("reg-fullname").value.trim();
+  const nationalId  = document.getElementById("reg-national-id").value.trim();
+  const phone       = document.getElementById("reg-phone").value.trim();
+  const email       = document.getElementById("reg-email").value.trim();
+  const password    = document.getElementById("reg-password").value;
+  const passConfirm = document.getElementById("reg-password-confirm").value;
+
+  if(username.length < 3 || /\s/.test(username)) return "اسم المستخدم يجب أن يكون 3 أحرف على الأقل وبدون مسافات.";
+  if(fullName.length < 3) return "يرجى إدخال الاسم الكامل.";
+  if(!/^\d{14}$/.test(nationalId)) return "الرقم القومي إجباري ويجب أن يتكون من 14 رقماً صحيحاً.";
+  if(!/^01[0125]\d{8}$/.test(phone)) return "يرجى إدخال رقم هاتف مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).";
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "يرجى إدخال بريد إلكتروني صحيح.";
+  if(password.length < 6) return "كلمة المرور يجب أن تكون 6 أحرف على الأقل.";
+  if(password !== passConfirm) return "كلمة المرور وتأكيد كلمة المرور غير متطابقتين.";
+  return null;
+}
+
+async function requestRegistrationOtp(){
+  showAuthAlert("");
+  const err = validateStep1();
+  if(err){ showAuthAlert("⚠️ " + err, "error"); return; }
+
+  const btn = document.getElementById("btn-send-otp");
+  btn.textContent = "⏳ جاري إرسال كود التأكيد...";
+  btn.disabled = true;
+
+  const email = document.getElementById("reg-email").value.trim();
+  const phone = document.getElementById("reg-phone").value.trim();
+
+  try{
+    const res = await fetch(`${API_BASE}/auth/send-otp`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ email, phone })
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.detail || "تعذر إرسال كود التأكيد");
+
+    document.getElementById("otp-sent-info").textContent =
+      `تم إرسال كود التأكيد إلى ${email} وإلى ${phone}. يرجى إدخال الكودين للمتابعة.`;
+
+    document.getElementById("reg-step-1").style.display = "none";
+    document.getElementById("reg-step-2").style.display = "block";
+    showAuthAlert("✅ تم إرسال كود التأكيد إلى بريدك الإلكتروني ورقم هاتفك.", "success");
+  }catch(e){
+    const msg = e.message === "Failed to fetch"
+      ? "تعذر الاتصال بالخادم حالياً، يرجى المحاولة بعد قليل."
+      : e.message;
+    showAuthAlert("❌ " + msg, "error");
+  }finally{
+    btn.textContent = "إرسال كود التأكيد";
+    btn.disabled = false;
+  }
+}
+
+async function handleRegisterSubmit(e){
+  e.preventDefault();
+  showAuthAlert("");
+  const err = validateStep1();
+  if(err){ backToRegStep1(); showAuthAlert("⚠️ " + err, "error"); return; }
+
+  const emailOtp = document.getElementById("reg-email-otp").value.trim();
+  const phoneOtp = document.getElementById("reg-phone-otp").value.trim();
+  if(!/^\d{6}$/.test(emailOtp) || !/^\d{6}$/.test(phoneOtp)){
+    showAuthAlert("⚠️ يرجى إدخال كود التأكيد المكون من 6 أرقام لكل من البريد والهاتف.", "error");
+    return;
+  }
+
+  const btn = document.getElementById("reg-submit-btn");
+  btn.textContent = "⏳ جاري التحقق وإنشاء الحساب...";
+  btn.disabled = true;
+
+  const username   = document.getElementById("reg-username").value.trim();
+  const fullName   = document.getElementById("reg-fullname").value.trim();
+  const nationalId = document.getElementById("reg-national-id").value.trim();
+  const bloodType  = document.getElementById("reg-blood-type").value;
+  const phone      = document.getElementById("reg-phone").value.trim();
+  const email      = document.getElementById("reg-email").value.trim();
+  const password   = document.getElementById("reg-password").value;
+
+  try{
+    const res = await fetch(`${API_BASE}/auth/register`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        username,
+        full_name: fullName,
+        national_id: nationalId,
+        blood_type: bloodType,
+        phone,
+        email,
+        password,
+        email_otp: emailOtp,
+        phone_otp: phoneOtp,
+        role: "DRIVER"
+      })
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.detail || "تعذر إنشاء الحساب");
+
+    localStorage.setItem("egypt_mobility_token", data.access_token);
+    localStorage.setItem("egypt_mobility_user", JSON.stringify(data));
+    localStorage.setItem("egypt_mobility_remember_flag", "true");
+    localStorage.setItem("egypt_mobility_saved_username", username);
+    localStorage.setItem("egypt_mobility_saved_password", password);
+    localStorage.setItem("egypt_mobility_remembered_creds", JSON.stringify({ username, password }));
+
+    const initialProfile = {
+      username,
+      full_name: fullName,
+      driver_phone: phone,
+      driver_email: email,
+      national_id: nationalId,
+      blood_type: bloodType
+    };
+    const pJson = JSON.stringify(initialProfile);
+    localStorage.setItem(`egypt_mobility_driver_profile_${username}`, pJson);
+    localStorage.setItem("egypt_mobility_driver_profile", pJson);
+
+    if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+      try {
+        await navigator.credentials.store(new PasswordCredential({ id: username, password: password, name: fullName }));
+      } catch (_) {}
+    }
+
+    showAuthAlert("🎉 تم إنشاء حسابك بنجاح! جاري التوجيه...", "success");
+    setTimeout(() => redirectToRolePortal(data.role), 500);
+  }catch(err){
+    showAuthAlert("❌ " + err.message, "error");
+    btn.textContent = "تأكيد وإنشاء الحساب";
+    btn.disabled = false;
+  }
+}
+
+async function checkServerHealth(){
+  const dot = document.getElementById("server-status-dot");
+  const txt = document.getElementById("server-status-text");
+  try{
+    const res = await fetch(`${API_BASE}/adas/current`);
+    if(res.ok){
+      if(dot) dot.className = "status-dot online";
+      if(txt) txt.textContent = "النظام متصل";
+      return;
+    }
+  }catch(e){}
+  if(dot) dot.className = "status-dot offline";
+  if(txt) txt.textContent = "النظام غير متصل";
+}
+
+async function checkActiveSession(){
+  const token = localStorage.getItem("egypt_mobility_token");
+  const rawUser = localStorage.getItem("egypt_mobility_user");
+  if(!token || !rawUser) return;
+  try{
+    const u = JSON.parse(rawUser);
+    const res = await fetch(`${API_BASE}/auth/me`, { headers: { "Authorization": "Bearer " + token } });
+    if(res.status === 401){
+      clearActiveSession();
+      return;
+    }
+    const userObj = res.ok ? await res.json() : u;
+    const banner = document.getElementById("active-session-banner");
+    const txt = document.getElementById("session-banner-text");
+    if(banner && txt){
+      txt.textContent = `👋 أهلاً ${userObj.full_name || userObj.username} — لديك جلسة نشطة`;
+      banner.classList.add("show");
+    }
+  }catch(e){}
+}
+
+function continueActiveSession(){
+  try{
+    const u = JSON.parse(localStorage.getItem("egypt_mobility_user") || "{}");
+    redirectToRolePortal(u.role || "DRIVER");
+  }catch(e){}
+}
+
+function clearActiveSession(){
+  localStorage.removeItem("egypt_mobility_token");
+  localStorage.removeItem("egypt_mobility_user");
+  localStorage.removeItem("egypt_mobility_driver_profile");
+  const banner = document.getElementById("active-session-banner");
+  if(banner) banner.classList.remove("show");
+}
+
+// تنظيف بقايا القوائم السابقة إن وجدت
+localStorage.removeItem("egypt_mobility_saved_accounts");
+localStorage.removeItem("egypt_mobility_last_account");
+
+// استرجاع البيانات المحفوظة وتعبئة الحقول مباشرة دون عرض أي قائمة
+function loadRememberedCreds(){
+  try{
+    const flag = localStorage.getItem("egypt_mobility_remember_flag");
+    let u = localStorage.getItem("egypt_mobility_saved_username");
+    let p = localStorage.getItem("egypt_mobility_saved_password");
+    
+    // فحص الصيغ السابقة كإجراء احتياطي
+    if(!u || !p){
+      const raw = localStorage.getItem("egypt_mobility_remembered_creds");
+      if(raw){
+        const creds = JSON.parse(raw);
+        if(creds && creds.username) u = creds.username;
+        if(creds && creds.password){
+          try { p = decodeURIComponent(escape(atob(creds.password))); } catch(_){ p = creds.password; }
+        }
+      }
+    }
+    
+    const uEl = document.getElementById("login-username");
+    const pEl = document.getElementById("login-password");
+    const cbEl = document.getElementById("remember-me");
+    
+    if(cbEl){
+      cbEl.checked = flag === "true" || (flag === null);
+    }
+    if(u && uEl){
+      uEl.value = u;
+    }
+    if(p && pEl){
+      pEl.value = p;
+    }
+  }catch(_){}
+}
+
+// تنفيذ التعبئة فوراً وعند اكتمال تحميل الصفحة
+loadRememberedCreds();
+window.addEventListener("DOMContentLoaded", loadRememberedCreds);
+window.addEventListener("load", loadRememberedCreds);
+checkServerHealth();
+checkActiveSession();
+</script>
+</body>
+</html>

@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة الإسعاف الميداني — منظومة التنقل الذكي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#f7f8fa;--surface:#fff;--border:#e5e7eb;
+  --text:#111827;--muted:#6b7280;
+  --primary:#10b981;--primary-h:#059669;
+  --danger:#ef4444;--accent:#f59e0b;--info:#0284c7;
+  --sidebar-w:240px;
+  --radius-sm:8px;--radius-md:14px;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.07);--shadow-md:0 4px 20px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);}
+
+/* ── UNIFIED SIDEBAR + MAIN LAYOUT ── */
+.layout{display:flex;height:100vh;overflow:hidden;}
+.sidebar{
+  width:var(--sidebar-w);background:var(--surface);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.sidebar-brand .icon{
+  width:40px;height:40px;border-radius:10px;
+  background:linear-gradient(135deg,#ef4444,#dc2626);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;margin-bottom:8px;box-shadow:0 4px 12px rgba(239,68,68,.28);
+}
+.sidebar-brand h2{font-size:14px;font-weight:900;line-height:1.3;}
+.sidebar-brand p{font-size:11px;color:var(--muted);font-weight:600;}
+.sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+.nav-section{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:14px 8px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:600;color:var(--muted);
+  cursor:pointer;text-decoration:none;border:none;background:none;width:100%;text-align:right;font-family:'Cairo',sans-serif;
+  transition:background .18s,color .18s;margin-bottom:2px;
+}
+.nav-item:hover{background:#f3f4f6;color:var(--text);}
+.nav-item.active{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(16,185,129,.05));color:var(--primary);font-weight:800;}
+.nav-item .nav-icon{font-size:17px;width:22px;text-align:center;}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);}
+.user-card{display:flex;align-items:center;gap:10px;padding:10px;background:#f9fafb;border-radius:var(--radius-sm);}
+.user-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,#ef4444,#dc2626);
+  display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;
+}
+.user-info{flex:1;min-width:0;}
+.user-name{font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:11px;color:var(--muted);font-weight:600;}
+.logout-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;transition:color .18s;}
+.logout-btn:hover{color:var(--danger);}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:var(--shadow-sm);flex-shrink:0;}
+.topbar-title h1{font-size:18px;font-weight:900;}
+.topbar-title p{font-size:12px;color:var(--muted);font-weight:600;}
+.top-actions{display:flex;align-items:center;gap:10px;}
+.btn-top{padding:8px 14px;border-radius:9px;border:1.5px solid var(--border);background:#fff;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer;color:var(--text);}
+.btn-top:hover{background:#f3f4f6;}
+.btn-top.danger{color:var(--danger);border-color:#fecaca;}
+
+.content{flex:1;overflow-y:auto;padding:22px 26px 50px;}
+.container{width:100%;display:flex;flex-direction:column;gap:18px;}
+.welcome-banner{
+  background:linear-gradient(135deg,#ffffff 0%,#fef2f2 100%);
+  border:1.5px solid #fecaca;border-radius:var(--radius-md);
+  padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:var(--shadow-sm);flex-wrap:wrap;
+}
+.welcome-info{display:flex;align-items:center;gap:14px;}
+.welcome-avatar{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#ef4444,#b91c1c);display:flex;align-items:center;justify-content:center;font-size:24px;}
+.welcome-title{font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.role-pill{font-size:11.5px;font-weight:800;padding:3px 11px;border-radius:999px;background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;}
+.role-pill.avail{background:#dcfce7;color:#166534;border-color:#86efac;}
+.welcome-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;}
+.welcome-meta{display:flex;align-items:center;gap:18px;}
+.meta-label{display:block;font-size:10.5px;color:var(--muted);font-weight:700;}
+.meta-val{font-size:12.5px;font-weight:800;}
+
+.grid-2{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:start;}
+.card{background:var(--surface);border-radius:var(--radius-md);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);overflow:hidden;}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);background:#fafafa;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.card-header h3{font-size:14.5px;font-weight:800;}
+.card-body{padding:18px;}
+
+#amb-map{width:100%;height:390px;border-radius:12px;border:1.5px solid var(--border);z-index:1;}
+.route-banner{
+  margin-bottom:10px;padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:800;
+  display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.route-banner.scene{display:flex;background:#eff6ff;border:1.5px solid #bfdbfe;color:#1d4ed8;}
+.route-banner.hosp{display:flex;background:#ecfdf5;border:1.5px solid #a7f3d0;color:#047857;}
+
+.req-card{
+  border:1.5px solid #fecaca;background:#fffafa;border-radius:12px;padding:14px;margin-bottom:10px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.req-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.req-code{font-size:13px;font-weight:900;color:#dc2626;}
+.req-dist{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:#fee2e2;color:#b91c1c;}
+.btn-accept{
+  width:100%;padding:10px;border:none;border-radius:9px;
+  background:linear-gradient(135deg,#10b981,#059669);color:#fff;
+  font-family:'Cairo',sans-serif;font-size:13px;font-weight:900;cursor:pointer;
+}
+.btn-accept:hover{opacity:.92;}
+
+.status-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px;}
+.st-btn{padding:11px 14px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;transition:all .15s;text-align:right;display:flex;align-items:center;justify-content:space-between;}
+.st-btn:hover:not(:disabled){border-color:var(--primary);background:#f0fdf4;}
+.st-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+.st-btn.finish{background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;border-color:#0284c7;}
+.st-btn:disabled{opacity:.45;cursor:not-allowed;}
+
+.info-box{background:#f9fafb;border:1.5px solid var(--border);border-radius:12px;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.info-item label{display:block;font-size:10.5px;font-weight:800;color:var(--muted);}
+.info-item span{font-size:13px;font-weight:800;color:var(--text);}
+
+.timer-pill{background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900;}
+.gps-btn{width:100%;padding:10px;border-radius:10px;border:1.5px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;margin-top:10px;}
+.gps-btn:hover{background:#0284c7;color:#fff;}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+.tbl th,.tbl td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--border);}
+.tbl th{background:#f8fafc;color:var(--muted);font-weight:800;}
+
+.toast{position:fixed;bottom:24px;left:24px;z-index:9999;background:#fff;border:1.5px solid #a7f3d0;border-right:5px solid var(--primary);padding:12px 18px;border-radius:12px;box-shadow:var(--shadow-md);font-size:13px;font-weight:800;display:none;}
+.toast.show{display:block;}
+@media(max-width:960px){.grid-2{grid-template-columns:1fr;}}
+@media(max-width:768px){.sidebar{display:none;}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR (Unified across all portals) -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="icon">🚑</div>
+    <h2>بوابة الإسعاف الميداني</h2>
+    <p>Egypt IMERS — Ambulance</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">العمليات الميدانية</div>
+    <a class="nav-item active" href="#available-queue-box" onclick="loadMissions()"><span class="nav-icon">🚨</span> الطلبات والمهمة الحالية</a>
+    <a class="nav-item" href="#amb-map"><span class="nav-icon">🗺️</span> خريطة أسرع مسار</a>
+    <a class="nav-item" href="#history-card"><span class="nav-icon">📜</span> سجل الرحلات المكتملة</a>
+
+    <div class="nav-section">إجراءات سريعة</div>
+    <button class="nav-item" onclick="broadcastGPS()"><span class="nav-icon">📍</span> تحديد موقعي (GPS)</button>
+    <button class="nav-item" onclick="loadMissions()"><span class="nav-icon">🔄</span> تحديث المهام</button>
+
+    <div class="nav-section">النظام والجلسة</div>
+    <a class="nav-item" href="index.html" onclick="logout()"><span class="nav-icon">🚪</span> تسجيل الخروج</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">🚑</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebar-amb-name">وحدة الإسعاف</div>
+        <div class="user-role" id="sidebar-amb-code">AMBULANCE</div>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="خروج">⇥</button>
+    </div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="content">
+    <div class="container">
+  <div class="welcome-banner">
+    <div class="welcome-info">
+      <div class="welcome-avatar">🚑</div>
+      <div>
+        <div class="welcome-title">
+          <span id="amb-title">وحدة الإسعاف</span> 👋
+          <span class="role-pill avail" id="amb-status-pill">● متاح</span>
+        </div>
+        <div class="welcome-sub" id="amb-sub">📍 جاري تحميل بيانات الوحدة...</div>
+      </div>
+    </div>
+    <div class="welcome-meta">
+      <div>
+        <span class="meta-label">الربط اللحظي</span>
+        <span class="meta-val" style="color:var(--primary);" id="ws-state">🟢 متصل</span>
+      </div>
+      <div>
+        <span class="meta-label">التوقيت</span>
+        <span class="meta-val" id="amb-clock">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Left Column: Incoming Requests OR Active Mission -->
+    <div class="card">
+      <div class="card-header">
+        <h3 id="panel-title">🚨 طلبات الاستغاثة الواردة</h3>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="timer-pill" id="mission-timer" style="display:none;">⏱️ 00:00</span>
+          <span style="font-size:12px;font-weight:800;color:var(--danger);" id="mission-code">متاح</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- Available Requests Queue -->
+        <div id="available-queue-box"></div>
+
+        <!-- Active Mission Controls -->
+        <div id="active-mission-box" style="display:none;">
+          <div class="info-box">
+            <div class="info-item"><label>نوع البلاغ</label><span id="m-type">—</span></div>
+            <div class="info-item"><label>فصيلة الدم</label><span id="m-blood" style="color:var(--danger);">—</span></div>
+            <div class="info-item"><label>المستشفى الوجهة</label><span id="m-hosp">—</span></div>
+            <div class="info-item"><label>وحدة النجدة</label><span id="m-najda">—</span></div>
+            <div class="info-item" style="grid-column:span 2;"><label>موقع الحادث</label><span id="m-loc">—</span></div>
+            <div class="info-item" style="grid-column:span 2;"><label>بيانات المصاب والمركبة</label><span id="m-notes" style="font-size:12px;white-space:pre-line;">—</span></div>
+          </div>
+
+          <h4 style="font-size:13px;font-weight:800;margin-bottom:4px;">⚡ خطوات تنفيذ المهمة:</h4>
+          <div class="status-grid">
+            <button class="st-btn" id="btn-ON_SCENE" onclick="setMissionStatus('ON_SCENE')">
+              <span>1️⃣ وصلت لموقع الحادث</span><span>🩺</span>
+            </button>
+            <button class="st-btn" id="btn-TRANSPORTING" onclick="setMissionStatus('TRANSPORTING')">
+              <span>2️⃣ استلمت المصاب — رسم أسرع مسار للمستشفى</span><span>🏥</span>
+            </button>
+            <button class="st-btn finish" id="btn-ARRIVED" onclick="setMissionStatus('ARRIVED')">
+              <span>3️⃣ تم التسليم بالمستشفى — إغلاق وحفظ الرحلة</span><span>✅</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="gps-btn" onclick="broadcastGPS()">📍 تحديد موقعي الحالي ورسم أسرع مسار (GPS)</button>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center;">
+          💡 يمكنك أيضاً الضغط على أي نقطة في الخريطة لتحديث موقع سيارة الإسعاف وإعادة رسم أسرع مسار.
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Map & Fastest Route -->
+    <div class="card">
+      <div class="card-header">
+        <h3>🗺️ خريطة التوجيه وأسرع مسار</h3>
+        <span style="font-size:11.5px;color:var(--muted);" id="amb-coords">—</span>
+      </div>
+      <div class="card-body">
+        <div id="route-banner" class="route-banner"></div>
+        <div id="amb-map"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completed Missions History -->
+  <div class="card" id="history-card">
+    <div class="card-header">
+      <h3>📜 سجل رحلاتي ومهامي المكتملة</h3>
+      <span style="font-size:12px;font-weight:800;color:var(--primary);" id="history-count">0 رحلة</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>كود البلاغ</th>
+            <th>موقع الحادث</th>
+            <th>المستشفى المستلم</th>
+            <th>فصيلة الدم</th>
+            <th>وقت القبول</th>
+            <th>وقت التسليم</th>
+            <th>المدة المستغرقة</th>
+            <th>المسافة</th>
+          </tr>
+        </thead>
+        <tbody id="history-body">
+          <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">لا توجد رحلات مكتملة بعد</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+    </div><!-- /container -->
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<div class="toast" id="amb-toast"></div>
+
+<script>
+const API_BASE = window.location.origin.startsWith("http") ? window.location.origin : "http://127.0.0.1:8000";
+const TOKEN = localStorage.getItem("egypt_mobility_token");
+let USER = {};
+try { USER = JSON.parse(localStorage.getItem("egypt_mobility_user") || "{}"); } catch(e){}
+
+if(!TOKEN || !USER || (USER.role !== "AMBULANCE" && USER.role !== "ADMIN")){
+  window.location.replace("index.html");
+  throw new Error("Unauthorized");
+}
+
+function logout(){
+  localStorage.removeItem("egypt_mobility_token");
+  localStorage.removeItem("egypt_mobility_user");
+  window.location.replace("index.html");
+}
+
+function toEnDigits(str){
+  if(str === null || str === undefined) return "";
+  return String(str).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+}
+
+function formatDuration(sec){
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  if(mins === 0) return `${rem} ثانية`;
+  if(mins < 60) return `${mins} دقيقة و ${rem} ثانية`;
+  const hrs = Math.floor(mins / 60);
+  return `${hrs} ساعة و ${mins % 60} دقيقة`;
+}
+
+function showToast(msg){
+  const t = document.getElementById("amb-toast");
+  t.textContent = msg;
+  t.className = "toast show";
+  setTimeout(() => t.classList.remove("show"), 4000);
+}
+
+function updateClock(){
+  const el = document.getElementById("amb-clock");
+  if(el) el.textContent = toEnDigits(new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));
+}
+updateClock(); setInterval(updateClock, 30000);
+
+const map = L.map("amb-map").setView([30.056, 31.242], 12);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 19, attribution: "© Esri"
+}).addTo(map);
+
+const ambIcon  = L.divIcon({html:'<div style="font-size:26px;">🚑</div>', className:"", iconSize:[30,30]});
+const sosIcon  = L.divIcon({html:'<div style="font-size:26px;">🚨</div>', className:"", iconSize:[30,30]});
+const hospIcon = L.divIcon({html:'<div style="font-size:26px;">🏥</div>', className:"", iconSize:[30,30]});
+
+let ambMarker = null, sosMarker = null, hospMarker = null, routeLayer = null;
+let myAmb = null, activeMission = null, timerInterval = null;
+
+// Allow clicking on map to update ambulance position & redraw fastest route
+map.on("click", async (e) => {
+  await updateAmbulancePosition(e.latlng.lat, e.latlng.lng);
+});
+
+function startMissionTimer(acceptedIso){
+  if(timerInterval) clearInterval(timerInterval);
+  const el = document.getElementById("mission-timer");
+  if(!acceptedIso){ el.style.display = "none"; return; }
+  el.style.display = "inline-block";
+  const startMs = new Date(acceptedIso).getTime();
+  const tick = () => {
+    const diff = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+    const mm = String(Math.floor(diff / 60)).padStart(2, "0");
+    const ss = String(diff % 60).padStart(2, "0");
+    el.textContent = `⏱️ ${mm}:${ss}`;
+  };
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+
+async function drawFastestRoute(fromLat, fromLon, toLat, toLon, mode){
+  const banner = document.getElementById("route-banner");
+  if(routeLayer){ map.removeLayer(routeLayer); routeLayer = null; }
+  if(!fromLat || !fromLon || !toLat || !toLon){
+    banner.className = "route-banner";
+    return;
+  }
+
+  const isHosp = mode === "hospital";
+  const color = isHosp ? "#059669" : "#0284c7";
+  const labelPrefix = isHosp
+    ? `🏥 أسرع مسار للمستشفى (${activeMission?.hospital_name || "المستشفى"})`
+    : `🛣️ أسرع مسار لموقع الحادث`;
+
+  try{
+    const url = `https://router.project-osrm.org/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=full&geometries=geojson`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if(data && data.routes && data.routes[0]){
+      const r = data.routes[0];
+      const coords = r.geometry.coordinates.map(c => [c[1], c[0]]);
+      routeLayer = L.polyline(coords, {color, weight: 5, opacity: 0.9}).addTo(map);
+      map.fitBounds(routeLayer.getBounds(), {padding: [40, 40]});
+      const distKm = (r.distance / 1000).toFixed(1);
+      const mins = Math.max(1, Math.round(r.duration / 60));
+      banner.className = `route-banner ${isHosp ? "hosp" : "scene"}`;
+      banner.innerHTML = `<span>${labelPrefix}</span><span>📏 ${distKm} كم · ⏱️ ~${mins} دقيقة</span>`;
+      return;
+    }
+  }catch(e){}
+
+  // Fallback straight dashed line if OSRM unavailable
+  routeLayer = L.polyline([[fromLat, fromLon], [toLat, toLon]], {color, weight: 4, dashArray: "8, 8"}).addTo(map);
+  map.fitBounds(routeLayer.getBounds(), {padding: [40, 40]});
+  banner.className = `route-banner ${isHosp ? "hosp" : "scene"}`;
+  banner.innerHTML = `<span>${labelPrefix}</span><span>📍 مسار مباشر مرسوم على الخريطة</span>`;
+}
+
+function clearMapOverlays(){
+  if(sosMarker){ map.removeLayer(sosMarker); sosMarker = null; }
+  if(hospMarker){ map.removeLayer(hospMarker); hospMarker = null; }
+  if(routeLayer){ map.removeLayer(routeLayer); routeLayer = null; }
+  document.getElementById("route-banner").className = "route-banner";
+}
+
+async function loadMissions(){
+  const res = await fetch(`${API_BASE}/ambulance/missions`, {headers:{"Authorization":"Bearer "+TOKEN}});
+  if(res.status === 401){ logout(); return; }
+  if(!res.ok) return;
+  const data = await res.json();
+  myAmb = data.ambulance;
+  activeMission = data.active_mission;
+
+  if(myAmb){
+    document.getElementById("amb-title").textContent = `إسعاف ${myAmb.unit_code} — ${myAmb.driver_name}`;
+    document.getElementById("amb-sub").textContent = `📍 النطاق: ${myAmb.city} · هاتف: ${myAmb.phone}`;
+    const sbName = document.getElementById("sidebar-amb-name");
+    const sbCode = document.getElementById("sidebar-amb-code");
+    if(sbName) sbName.textContent = myAmb.driver_name || "وحدة الإسعاف";
+    if(sbCode) sbCode.textContent = myAmb.unit_code || "AMBULANCE";
+    const pill = document.getElementById("amb-status-pill");
+    pill.textContent = myAmb.status === "AVAILABLE" ? "🟢 متاح للطلبات" : `🚨 ${myAmb.status}`;
+    pill.className = `role-pill ${myAmb.status === "AVAILABLE" ? "avail" : ""}`;
+    document.getElementById("amb-coords").textContent = `${Number(myAmb.latitude).toFixed(4)}, ${Number(myAmb.longitude).toFixed(4)}`;
+
+    if(ambMarker) map.removeLayer(ambMarker);
+    ambMarker = L.marker([myAmb.latitude, myAmb.longitude], {icon:ambIcon}).addTo(map).bindPopup("🚑 موقعي الحالي");
+    setTimeout(() => map.invalidateSize(), 150);
+  }
+
+  const queueBox = document.getElementById("available-queue-box");
+  const activeBox = document.getElementById("active-mission-box");
+
+  if(activeMission){
+    // Active locked mission
+    queueBox.style.display = "none";
+    activeBox.style.display = "block";
+    document.getElementById("panel-title").textContent = "📋 المهمة الحالية الجارية";
+    document.getElementById("mission-code").textContent = activeMission.incident_code || ("#" + activeMission.id);
+    startMissionTimer(activeMission.accepted_at);
+
+    document.getElementById("m-type").textContent = activeMission.incident_type || "طوارئ";
+    document.getElementById("m-blood").textContent = activeMission.blood_type || "O+";
+    document.getElementById("m-hosp").textContent = activeMission.hospital_name || "أقرب مستشفى";
+    document.getElementById("m-najda").textContent = activeMission.najda_unit_name || "وحدة النجدة";
+    document.getElementById("m-loc").textContent = activeMission.location_name || "موقع مباشر";
+    document.getElementById("m-notes").textContent = activeMission.investigation_notes || "—";
+
+    const st = activeMission.ambulance_status || myAmb.status;
+    document.getElementById("btn-ON_SCENE").classList.toggle("active", st === "ON_SCENE");
+    document.getElementById("btn-TRANSPORTING").classList.toggle("active", st === "TRANSPORTING");
+
+    clearMapOverlays();
+    if(activeMission.latitude && activeMission.longitude){
+      sosMarker = L.marker([activeMission.latitude, activeMission.longitude], {icon:sosIcon}).addTo(map).bindPopup("🚨 موقع الحادث");
+    }
+    if(activeMission.hospital_latitude && activeMission.hospital_longitude){
+      hospMarker = L.marker([activeMission.hospital_latitude, activeMission.hospital_longitude], {icon:hospIcon})
+        .addTo(map).bindPopup(`🏥 ${activeMission.hospital_name || "المستشفى الوجهة"}`);
+    }
+
+    if(st === "TRANSPORTING" && activeMission.hospital_latitude && activeMission.hospital_longitude){
+      await drawFastestRoute(myAmb.latitude, myAmb.longitude, activeMission.hospital_latitude, activeMission.hospital_longitude, "hospital");
+    } else if(activeMission.latitude && activeMission.longitude){
+      await drawFastestRoute(myAmb.latitude, myAmb.longitude, activeMission.latitude, activeMission.longitude, "scene");
+    }
+  } else {
+    // Available for incoming requests
+    activeBox.style.display = "none";
+    queueBox.style.display = "block";
+    document.getElementById("panel-title").textContent = "🚨 طلبات الاستغاثة المتاحة للقبول";
+    document.getElementById("mission-code").textContent = "متاح";
+    startMissionTimer(null);
+    clearMapOverlays();
+    if(myAmb) map.setView([myAmb.latitude, myAmb.longitude], 12);
+
+    const reqs = data.available_requests || [];
+    if(!reqs.length){
+      queueBox.innerHTML = `<div style="text-align:center;padding:28px 12px;color:var(--muted);font-weight:700;">✅ لا توجد طلبات استغاثة جديدة حالياً — سيتم تنبيهك فور وصول بلاغ</div>`;
+    } else {
+      queueBox.innerHTML = reqs.map(r => `
+        <div class="req-card">
+          <div class="req-top">
+            <span class="req-code">🚨 ${r.incident_code} — ${r.incident_type || "طوارئ"}</span>
+            <span class="req-dist">📏 يبعد ${r.distance_to_scene_km} كم</span>
+          </div>
+          <div style="font-size:12.5px;font-weight:700;">📍 ${r.location_name || "موقع مباشر"}</div>
+          <div style="font-size:12px;color:var(--muted);">
+            🩸 فصيلة الدم: <b style="color:#dc2626;">${r.blood_type || "غير محدد"}</b> ·
+            🏥 الوجهة: <b>${r.hospital_name || "أقرب مستشفى"}</b>
+          </div>
+          <button class="btn-accept" onclick="acceptMission(${r.id})">✅ قبول الطلب والانطلاق (حجز حصري)</button>
+        </div>
+      `).join("");
+    }
+  }
+
+  // Render Completed History
+  const hist = data.history || [];
+  document.getElementById("history-count").textContent = `${hist.length} رحلة`;
+  const hBody = document.getElementById("history-body");
+  if(!hist.length){
+    hBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">لا توجد رحلات مكتملة بعد</td></tr>`;
+  } else {
+    hBody.innerHTML = hist.map(h => {
+      const tStart = h.accepted_at ? toEnDigits(new Date(h.accepted_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",second:"2-digit"})) : "—";
+      const tEnd   = h.arrived_at ? toEnDigits(new Date(h.arrived_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",second:"2-digit"})) : "—";
+      const totDist = ((Number(h.distance_to_scene_km) || 0) + (Number(h.distance_to_hospital_km) || 0)).toFixed(1);
+      return `
+        <tr>
+          <td><b>${h.incident_code}</b></td>
+          <td>${h.location_name || "—"}</td>
+          <td>🏥 ${h.hospital_name || "—"}</td>
+          <td><b style="color:#dc2626;">${h.blood_type || "—"}</b></td>
+          <td>${tStart}</td>
+          <td>${tEnd}</td>
+          <td><span style="background:#ecfdf5;color:#047857;padding:3px 9px;border-radius:999px;font-weight:800;">⏱️ ${formatDuration(h.total_duration_seconds)}</span></td>
+          <td>${totDist} كم</td>
+        </tr>
+      `;
+    }).join("");
+  }
+}
+
+async function acceptMission(accidentId){
+  const res = await fetch(`${API_BASE}/accidents/${accidentId}/ambulance-accept`, {
+    method:"POST",
+    headers:{"Authorization":"Bearer "+TOKEN}
+  });
+  const data = await res.json();
+  if(!res.ok){
+    showToast("⚠️ " + (data.detail || "تعذر قبول الطلب"));
+    await loadMissions();
+    return;
+  }
+  showToast("✅ تم قبول الطلب حصرياً وإغلاقه عن باقي الإسعاف! جاري رسم أسرع مسار...");
+  await loadMissions();
+}
+
+async function setMissionStatus(status){
+  if(!activeMission) return;
+  const res = await fetch(`${API_BASE}/accidents/${activeMission.id}/ambulance-status`, {
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+    body:JSON.stringify({status})
+  });
+  const data = await res.json();
+  if(!res.ok){
+    showToast("❌ " + (data.detail || "تعذر تحديث الحالة"));
+    return;
+  }
+  if(status === "ARRIVED" && data.mission_summary){
+    showToast(`✅ تم التسليم بالمستشفى وإغلاق الرحلة! المدة: ${formatDuration(data.mission_summary.total_duration_seconds)}`);
+  } else {
+    showToast(data.message || "تم تحديث حالة المهمة");
+  }
+  await loadMissions();
+}
+
+async function updateAmbulancePosition(lat, lon){
+  const res = await fetch(`${API_BASE}/ambulance/location`, {
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+    body:JSON.stringify({latitude: lat, longitude: lon})
+  });
+  if(res.ok){
+    showToast("📡 تم تحديث موقع الإسعاف وإعادة حساب أسرع مسار");
+    await loadMissions();
+  }
+}
+
+function broadcastGPS(){
+  if(!navigator.geolocation){
+    showToast("⚠️ المتصفح لا يدعم GPS — اضغط على الخريطة لتحديد موقعك");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => updateAmbulancePosition(pos.coords.latitude, pos.coords.longitude),
+    () => showToast("⚠️ تعذر جلب GPS — يمكنك الضغط مباشرة على الخريطة لتحديد موقعك")
+  );
+}
+
+function connectWS(){
+  try{
+    const wsProto = API_BASE.startsWith("https") ? "wss" : "ws";
+    const hostPart = API_BASE.replace(/^https?:\/\//, "");
+    const ws = new WebSocket(`${wsProto}://${hostPart}/ws/live`);
+    ws.onopen = () => { document.getElementById("ws-state").textContent = "🟢 متصل"; };
+    ws.onmessage = () => loadMissions();
+    ws.onclose = () => {
+      document.getElementById("ws-state").textContent = "🟡 إعادة الاتصال...";
+      setTimeout(connectWS, 3000);
+    };
+  }catch(e){}
+}
+
+loadMissions();
+connectWS();
+setInterval(loadMissions, 10000);
+</script>
+</body>
+</html>

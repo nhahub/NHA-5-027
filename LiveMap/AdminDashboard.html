@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>غرفة العمليات المركزية — منظومة التنقل الذكي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#f7f8fa;--surface:#fff;--border:#e5e7eb;
+  --text:#111827;--muted:#6b7280;
+  --primary:#10b981;--primary-h:#059669;
+  --accent:#f59e0b;--danger:#ef4444;--info:#6366f1;
+  --sidebar-w:240px;
+  --radius-sm:8px;--radius-md:14px;--radius-lg:20px;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.07);
+  --shadow-md:0 4px 20px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);}
+
+/* ── LAYOUT ── */
+.layout{display:flex;height:100vh;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:var(--sidebar-w);background:var(--surface);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.sidebar-brand{
+  padding:20px 18px 16px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-brand .icon{
+  width:40px;height:40px;border-radius:10px;
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;margin-bottom:8px;
+  box-shadow:0 4px 12px rgba(245,158,11,.3);
+}
+.sidebar-brand h2{font-size:14px;font-weight:900;line-height:1.3;}
+.sidebar-brand p{font-size:11px;color:var(--muted);font-weight:600;}
+.sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+.nav-section{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:14px 8px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:600;color:var(--muted);
+  cursor:pointer;text-decoration:none;
+  transition:background .18s,color .18s;margin-bottom:2px;
+}
+.nav-item:hover{background:#f3f4f6;color:var(--text);}
+.nav-item.active{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(16,185,129,.05));color:var(--primary);font-weight:800;}
+.nav-item .nav-icon{font-size:17px;width:22px;text-align:center;}
+.sidebar-footer{
+  padding:14px 18px;border-top:1px solid var(--border);
+}
+.user-card{
+  display:flex;align-items:center;gap:10px;
+  padding:10px;background:#f9fafb;border-radius:var(--radius-sm);
+}
+.user-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.user-info{flex:1;min-width:0;}
+.user-name{font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:11px;color:var(--muted);font-weight:600;}
+.logout-btn{
+  background:none;border:none;color:var(--muted);
+  cursor:pointer;font-size:16px;padding:4px;
+  transition:color .18s;
+}
+.logout-btn:hover{color:var(--danger);}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;background:var(--surface);
+  border-bottom:1px solid var(--border);
+  box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.topbar-title h1{font-size:18px;font-weight:900;}
+.topbar-title p{font-size:12px;color:var(--muted);font-weight:600;}
+.topbar-actions{display:flex;align-items:center;gap:12px;}
+.status-badge{
+  display:flex;align-items:center;gap:6px;padding:6px 14px;
+  border-radius:999px;background:rgba(16,185,129,.1);
+  border:1px solid rgba(16,185,129,.3);color:var(--primary);
+  font-size:12px;font-weight:700;transition:all .3s ease;
+}
+.status-badge.offline{
+  background:rgba(239,68,68,.1);
+  border-color:rgba(239,68,68,.3);
+  color:var(--danger);
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--primary);animation:blink 2s infinite;}
+.dot.offline{background:var(--danger);animation:none;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.map-tooltip{
+  font-family:'Cairo',sans-serif;
+  font-size:11.5px;
+  font-weight:700;
+  border-radius:6px;
+  box-shadow:var(--shadow-sm);
+  background:rgba(255,255,255,0.92);
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:3px 8px;
+}
+.content{flex:1;overflow-y:auto;padding:24px 28px;}
+
+/* ── KPI CARDS ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:24px;}
+.kpi{
+  background:var(--surface);border-radius:var(--radius-md);
+  padding:20px;border:1.5px solid var(--border);
+  box-shadow:var(--shadow-sm);
+  display:flex;align-items:center;gap:14px;
+}
+.kpi-icon{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;
+}
+.kpi-green  .kpi-icon{background:rgba(16,185,129,.12);}
+.kpi-amber  .kpi-icon{background:rgba(245,158,11,.12);}
+.kpi-red    .kpi-icon{background:rgba(239, 68,68,.12);}
+.kpi-indigo .kpi-icon{background:rgba(99,102,241,.12);}
+.kpi-sky    .kpi-icon{background:rgba(2,132,199,.12);}
+.kpi-val{font-size:26px;font-weight:900;line-height:1;}
+.kpi-green  .kpi-val{color:var(--primary);}
+.kpi-amber  .kpi-val{color:var(--accent);}
+.kpi-red    .kpi-val{color:var(--danger);}
+.kpi-indigo .kpi-val{color:var(--info);}
+.kpi-sky    .kpi-val{color:#0284c7;}
+.kpi-lbl{font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;}
+
+/* ── CONTENT GRID ── */
+.grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-bottom:20px;}
+.card{
+  background:var(--surface);border-radius:var(--radius-md);
+  border:1.5px solid var(--border);box-shadow:var(--shadow-sm);
+  overflow:hidden;
+}
+.card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;border-bottom:1px solid var(--border);
+}
+.card-header h3{font-size:15px;font-weight:800;}
+.card-body{padding:16px 20px;}
+
+/* Map */
+#admin-map{height:390px;width:100%;background:#e5e7eb;position:relative;z-index:1;}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th{background:#f9fafb;color:var(--muted);font-weight:700;font-size:11px;padding:10px 12px;border-bottom:1.5px solid var(--border);text-align:right;}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text);}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:#f9fafb;}
+.badge{
+  display:inline-block;padding:3px 10px;border-radius:999px;
+  font-size:11px;font-weight:700;
+}
+.badge-green{background:rgba(16,185,129,.12);color:#059669;}
+.badge-red{background:rgba(239,68,68,.12);color:#dc2626;}
+.badge-amber{background:rgba(245,158,11,.12);color:#d97706;}
+
+/* Filter bar */
+.filter-bar{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  background:#fafafa;
+}
+.filter-bar select,.filter-bar input{
+  padding:7px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  font-family:'Cairo',sans-serif;font-size:13px;background:#fff;color:var(--text);
+}
+.filter-bar select:focus,.filter-bar input:focus{
+  outline:none;border-color:var(--primary);
+}
+.btn-sm{
+  padding:7px 16px;border:none;border-radius:var(--radius-sm);
+  background:var(--primary);color:#fff;font-size:13px;font-weight:700;
+  font-family:'Cairo',sans-serif;cursor:pointer;
+}
+.btn-sm:hover{background:var(--primary-h);}
+
+/* Modal & Form */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:2000;
+  background:rgba(15,23,42,.55);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;padding:18px;
+}
+.modal-overlay.open{display:flex;}
+.modal-box{
+  background:#fff;border-radius:18px;width:100%;max-width:740px;
+  max-height:92vh;overflow-y:auto;padding:26px;
+  box-shadow:0 24px 60px rgba(0,0,0,.22);position:relative;
+}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);
+}
+.modal-close{
+  background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);
+}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg{margin-bottom:12px;}
+.fg label{display:block;font-size:12px;font-weight:800;margin-bottom:5px;color:var(--text);}
+.fg input,.fg select{
+  width:100%;padding:9px 12px;border:1.5px solid var(--border);
+  border-radius:9px;font-family:'Cairo',sans-serif;font-size:13px;background:#f8fafc;
+}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--primary);background:#fff;}
+#entity-picker-map{height:240px;border-radius:12px;border:1.5px solid var(--border);margin-top:8px;}
+.alert-inline{
+  display:none;padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:700;margin-bottom:12px;
+}
+.alert-inline.error{display:block;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;}
+.alert-inline.success{display:block;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
+
+/* ── UNIFIED WELCOME BANNER ── */
+.welcome-banner{
+  background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);
+  border:1.5px solid #bbf7d0;
+  border-radius:var(--radius-md);
+  padding:16px 20px;
+  margin-bottom:20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  box-shadow:var(--shadow-sm);
+}
+.welcome-info{display:flex;align-items:center;gap:14px;}
+.welcome-avatar{
+  width:46px;height:46px;border-radius:12px;
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;flex-shrink:0;box-shadow:0 4px 10px rgba(245,158,11,.25);
+}
+.welcome-title{font-size:16px;font-weight:900;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.role-pill{
+  font-size:11.5px;font-weight:800;padding:3px 11px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.admin-pill{background:#fef3c7;color:#b45309;border:1px solid #fde68a;}
+.najda-pill{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;}
+.hospital-pill{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}
+.driver-pill{background:#f3e8ff;color:#7e22ce;border:1px solid #e9d5ff;}
+.welcome-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;}
+.welcome-meta{display:flex;align-items:center;gap:16px;}
+.meta-item{text-align:left;}
+.meta-label{display:block;font-size:10.5px;color:var(--muted);font-weight:700;}
+.meta-val{font-size:12.5px;font-weight:800;color:var(--text);}
+.meta-val.online{color:var(--primary);}
+
+@media(max-width:900px){
+  .kpi-row{grid-template-columns:1fr 1fr;}
+  .grid-2,.form-grid{grid-template-columns:1fr;}
+  .welcome-banner{flex-direction:column;align-items:flex-start;}
+  .welcome-meta{width:100%;justify-content:space-between;}
+  .sidebar{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="icon">👑</div>
+    <h2>غرفة العمليات المركزية</h2>
+    <p>Egypt IMERS — Admin</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">الرئيسية</div>
+    <a class="nav-item active" href="#"><span class="nav-icon">📊</span> غرفة العمليات المركزية</a>
+    <a class="nav-item" href="#admin-map"><span class="nav-icon">🗺️</span> الخريطة التفاعلية</a>
+    <a class="nav-item" href="#accidents-card"><span class="nav-icon">🚨</span> سجل الحوادث المباشر</a>
+    <a class="nav-item" href="Dashboard.html"><span class="nav-icon">📈</span> التحليلات المتقدمة</a>
+
+    <div class="nav-section">إدارة المنظومة</div>
+    <button class="nav-item" style="width:100%;border:none;background:none;text-align:right;cursor:pointer;font-family:'Cairo',sans-serif;" onclick="openCreateEntityModal('NAJDA')"><span class="nav-icon">➕</span> إضافة نجدة / مستشفى / إسعاف</button>
+    <button class="nav-item" style="width:100%;border:none;background:none;text-align:right;cursor:pointer;font-family:'Cairo',sans-serif;" onclick="openCreateEntityModal('AMBULANCE')"><span class="nav-icon">🚑</span> إضافة سيارة إسعاف</button>
+    <button class="nav-item" style="width:100%;border:none;background:none;text-align:right;cursor:pointer;font-family:'Cairo',sans-serif;" onclick="focusOnLayer('najda')"><span class="nav-icon">🚔</span> وحدات النجدة بالخريطة</button>
+    <button class="nav-item" style="width:100%;border:none;background:none;text-align:right;cursor:pointer;font-family:'Cairo',sans-serif;" onclick="focusOnLayer('hospital')"><span class="nav-icon">🏥</span> المستشفيات بالخريطة</button>
+    <button class="nav-item" style="width:100%;border:none;background:none;text-align:right;cursor:pointer;font-family:'Cairo',sans-serif;" onclick="focusOnLayer('ambulance')"><span class="nav-icon">🚑</span> سيارات الإسعاف بالخريطة</button>
+
+    <div class="nav-section">النظام والجلسة</div>
+    <a class="nav-item" href="index.html" onclick="logout()"><span class="nav-icon">🚪</span> تسجيل الخروج</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">👑</div>
+      <div class="user-info">
+        <div class="user-name" id="admin-username">المدير العام</div>
+        <div class="user-role">ADMIN</div>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="خروج">⇥</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1>لوحة المتابعة والإحصاءات</h1>
+      <p id="current-datetime">جاري التحميل...</p>
+    </div>
+    <div class="topbar-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="btn-sm" onclick="openCreateEntityModal('NAJDA')">➕ إضافة نجدة / مستشفى</button>
+      <button class="btn-sm" style="background:#0284c7;" onclick="openCreateEntityModal('AMBULANCE')">🚑 إضافة سيارة إسعاف</button>
+      <div class="status-badge" id="server-status-badge"><span class="dot" id="server-status-dot"></span> <span id="server-status-text">النظام متصل</span></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- UNIFIED IDENTITY BANNER -->
+    <div class="welcome-banner">
+      <div class="welcome-info">
+        <div class="welcome-avatar">👑</div>
+        <div>
+          <div class="welcome-title">
+            مرحباً، <span id="banner-admin-name">المدير العام</span> 👋
+            <span class="role-pill admin-pill">👑 الإدارة المركزية — مدير المنظومة</span>
+          </div>
+          <div class="welcome-sub" id="banner-admin-meta">
+            📍 المقر الرئيسي للعمليات · جميع الصلاحيات مفعلة · نطاق جمهورية مصر العربية
+          </div>
+        </div>
+      </div>
+      <div class="welcome-meta">
+        <div class="meta-item">
+          <span class="meta-label">حالة الحساب</span>
+          <span class="meta-val online">🟢 نشط ومصرح</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">التوقيت المركزي</span>
+          <span class="meta-val" id="banner-clock">—</span>
+        </div>
+      </div>
+    </div>
+    <!-- KPI -->
+    <div class="kpi-row">
+      <div class="kpi kpi-green">
+        <div class="kpi-icon">🚨</div>
+        <div>
+          <div class="kpi-val" id="kpi-accidents">—</div>
+          <div class="kpi-lbl">إجمالي الحوادث</div>
+        </div>
+      </div>
+      <div class="kpi kpi-red">
+        <div class="kpi-icon">⚡</div>
+        <div>
+          <div class="kpi-val" id="kpi-active">—</div>
+          <div class="kpi-lbl">حوادث نشطة</div>
+        </div>
+      </div>
+      <div class="kpi kpi-indigo">
+        <div class="kpi-icon">🏥</div>
+        <div>
+          <div class="kpi-val" id="kpi-hospitals">—</div>
+          <div class="kpi-lbl">مستشفيات متصلة</div>
+        </div>
+      </div>
+      <div class="kpi kpi-amber">
+        <div class="kpi-icon">🚔</div>
+        <div>
+          <div class="kpi-val" id="kpi-najda">—</div>
+          <div class="kpi-lbl">وحدات النجدة</div>
+        </div>
+      </div>
+      <div class="kpi kpi-sky">
+        <div class="kpi-icon">🚑</div>
+        <div>
+          <div class="kpi-val" id="kpi-ambulances">—</div>
+          <div class="kpi-lbl">سيارات الإسعاف</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map + Recent -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>🗺️ خريطة الحوادث والجهات المباشرة</h3>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="btn-sm" id="toggle-circles-btn" style="padding:4px 10px;font-size:11px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;" onclick="toggleCoverageCircles()">⭕ دوائر التغطية: مفعّلة</button>
+            <button type="button" class="btn-sm" style="padding:4px 10px;font-size:11px;background:#0284c7;" onclick="fitAdminMapToAll(true)">🎯 عرض الكل</button>
+          </div>
+        </div>
+        <div id="admin-map"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>📋 آخر الحوادث</h3>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <table class="tbl">
+            <thead>
+              <tr><th>المكان</th><th>النوع</th><th>الحالة</th></tr>
+            </thead>
+            <tbody id="recent-accidents-body">
+              <tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">جاري التحميل...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full accidents table -->
+    <div class="card" id="accidents-card">
+      <div class="card-header">
+        <h3>📂 سجل الحوادث الكامل</h3>
+      </div>
+      <div class="filter-bar">
+        <select id="filter-status" onchange="loadAccidents()">
+          <option value="">كل الحالات</option>
+          <option value="active">نشط</option>
+          <option value="resolved">محلول</option>
+          <option value="pending">معلق</option>
+        </select>
+        <select id="filter-severity" onchange="loadAccidents()">
+          <option value="">كل مستويات الخطورة</option>
+          <option value="critical">حرج</option>
+          <option value="high">مرتفع</option>
+          <option value="medium">متوسط</option>
+          <option value="low">منخفض</option>
+        </select>
+        <button class="btn-sm" onclick="loadAccidents()">🔄 تحديث</button>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr><th>#</th><th>الموقع</th><th>النوع</th><th>الخطورة</th><th>الحالة</th><th>التاريخ</th></tr>
+        </thead>
+        <tbody id="accidents-body">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /layout -->
+
+<!-- Create Najda / Hospital / Ambulance Modal -->
+<div class="modal-overlay" id="create-entity-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h3 style="font-size:17px;font-weight:900;">➕ إنشاء حساب نجدة أو مستشفى أو سيارة إسعاف</h3>
+        <div style="font-size:12px;color:var(--muted);">يتم ربط الحساب بالموقع الجغرافي الفعلي ويظهر فوراً على خريطة العمليات</div>
+      </div>
+      <button class="modal-close" onclick="closeCreateEntityModal()">✕</button>
+    </div>
+
+    <div class="alert-inline" id="entity-modal-alert"></div>
+
+    <form id="create-entity-form" onsubmit="submitCreateEntity(event)">
+      <div class="form-grid">
+        <div class="fg">
+          <label>نوع الجهة *</label>
+          <select id="ent-role" onchange="toggleEntityRoleFields()">
+            <option value="NAJDA">🚔 وحدة نجدة ومرور</option>
+            <option value="HOSPITAL">🏥 مستشفى طوارئ</option>
+            <option value="AMBULANCE">🚑 وحدة إسعاف (مسعف)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label id="ent-name-lbl">اسم وحدة النجدة *</label>
+          <input id="ent-name" type="text" placeholder="مثال: وحدة نجدة الدقي" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="fg">
+          <label>اسم المستخدم للدخول *</label>
+          <input id="ent-username" type="text" placeholder="مثال: najda_dokki" minlength="3" required>
+        </div>
+        <div class="fg">
+          <label>كلمة المرور *</label>
+          <input id="ent-password" type="password" placeholder="6 أحرف فأكثر" minlength="6" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="fg">
+          <label>رقم الهاتف المباشر *</label>
+          <input id="ent-phone" type="tel" placeholder="01xxxxxxxxx" required>
+        </div>
+        <div class="fg">
+          <label>البريد الإلكتروني (اختياري)</label>
+          <input id="ent-email" type="email" placeholder="unit@egyptmobility.gov.eg">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="fg">
+          <label>المحافظة / المدينة *</label>
+          <input id="ent-city" type="text" placeholder="مثال: القاهرة" required>
+        </div>
+        <div class="fg">
+          <label>المنطقة / الحي *</label>
+          <input id="ent-district" type="text" placeholder="مثال: الدقي" required>
+        </div>
+      </div>
+
+      <!-- Najda specific -->
+      <div class="form-grid" id="ent-najda-fields">
+        <div class="fg">
+          <label>عدد الدوريات المتاحة</label>
+          <input id="ent-patrols" type="number" value="5" min="1">
+        </div>
+        <div class="fg">
+          <label>نطاق التغطية (كم)</label>
+          <input id="ent-radius" type="number" value="25" min="1">
+        </div>
+      </div>
+
+      <!-- Hospital specific -->
+      <div class="form-grid" id="ent-hospital-fields" style="display:none;">
+        <div class="fg">
+          <label>أسرّة الطوارئ المتاحة</label>
+          <input id="ent-beds" type="number" value="15" min="0">
+        </div>
+        <div class="fg">
+          <label>بنك الدم والرعاية المركزة</label>
+          <select id="ent-icu-blood">
+            <option value="both">متوفر بنك دم + رعاية مركزة</option>
+            <option value="icu">رعاية مركزة فقط</option>
+            <option value="blood">بنك دم فقط</option>
+            <option value="none">طوارئ عامة</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Ambulance specific -->
+      <div class="form-grid" id="ent-ambulance-fields" style="display:none;">
+        <div class="fg">
+          <label>كود سيارة الإسعاف (اختياري — تلقائي إن تُرك فارغاً)</label>
+          <input id="ent-amb-code" type="text" placeholder="مثال: AMB-CAI-103">
+        </div>
+        <div class="fg">
+          <label>حالة التمركز الابتدائية</label>
+          <input type="text" value="🟢 متاحة وجاهزة (AVAILABLE)" readonly style="background:#ecfdf5;color:#047857;font-weight:700;">
+        </div>
+      </div>
+
+      <!-- Map Location Picker -->
+      <div class="fg" style="margin-top:4px;">
+        <label>📍 الموقع الجغرافي على الخريطة (اضغط على الخريطة أو ابحث) *</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <input id="ent-loc-search" type="text" placeholder="ابحث عن شارع أو حي أو مستشفى..." style="flex:1;min-width:180px;">
+          <button type="button" class="btn-sm" onclick="searchEntityLocation()">🔍 بحث</button>
+          <button type="button" class="btn-sm" style="background:#0284c7;" onclick="useCurrentLocationForEntity()">🎯 موقعي</button>
+        </div>
+        <div id="entity-picker-map"></div>
+        <div class="form-grid" style="margin-top:8px;">
+          <div class="fg" style="margin-bottom:0;">
+            <label>خط العرض (Latitude)</label>
+            <input id="ent-lat" type="number" step="any" value="30.0444" required>
+          </div>
+          <div class="fg" style="margin-bottom:0;">
+            <label>خط الطول (Longitude)</label>
+            <input id="ent-lon" type="number" step="any" value="31.2357" required>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-sm" id="ent-submit-btn" style="width:100%;padding:12px;font-size:14px;margin-top:14px;">✅ إنشاء الحساب وتثبيته على الخريطة</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+const TOKEN = localStorage.getItem("egypt_mobility_token");
+let USER = null;
+
+try {
+  USER = JSON.parse(localStorage.getItem("egypt_mobility_user") || "{}");
+} catch(e){
+  USER = {};
+}
+
+// ── 1. Auth Guard (حماية الدخول المباشر للأدمن فقط) ──
+function checkAuthSync(){
+  if(!TOKEN || !USER || USER.role !== "ADMIN"){
+    window.location.replace("index.html");
+    return false;
+  }
+  return true;
+}
+
+if(!checkAuthSync()){
+  throw new Error("Unauthorized access - redirecting to login");
+}
+
+function logout(){
+  localStorage.removeItem("egypt_mobility_token");
+  localStorage.removeItem("egypt_mobility_user");
+  window.location.replace("index.html");
+}
+
+async function verifyAuthWithServer(){
+  try{
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      headers: { "Authorization": "Bearer " + TOKEN }
+    });
+    if(!res.ok){
+      logout();
+      return;
+    }
+    const data = await res.json();
+    if(data.role !== "ADMIN"){
+      window.location.replace("index.html");
+      return;
+    }
+    if(data.full_name || data.username){
+      const name = data.full_name || data.username;
+      document.getElementById("admin-username").textContent = name;
+      const bName = document.getElementById("banner-admin-name");
+      if(bName) bName.textContent = name;
+    }
+  }catch(err){
+    console.warn("Auth verify network check:", err);
+  }
+}
+
+// Set username locally first
+const initialAdminName = USER.full_name || USER.username || "المدير العام";
+document.getElementById("admin-username").textContent = initialAdminName;
+const bAdminName = document.getElementById("banner-admin-name");
+if(bAdminName) bAdminName.textContent = initialAdminName;
+
+// Focus helper on map markers
+function focusOnLayer(type){
+  const el = document.getElementById("admin-map");
+  if(el) el.scrollIntoView({behavior: "smooth", block: "center"});
+  if(type === 'najda' && adminNajdaMarkers.length > 0){
+    const group = L.featureGroup(adminNajdaMarkers);
+    map.fitBounds(group.getBounds().pad(0.25), {maxZoom: 14});
+  } else if(type === 'hospital' && adminHospitalMarkers.length > 0){
+    const group = L.featureGroup(adminHospitalMarkers);
+    map.fitBounds(group.getBounds().pad(0.25), {maxZoom: 14});
+  } else if(type === 'ambulance' && adminAmbulanceMarkers.length > 0){
+    const group = L.featureGroup(adminAmbulanceMarkers);
+    map.fitBounds(group.getBounds().pad(0.25), {maxZoom: 14});
+  }
+}
+
+// ── 2. Real Server Health Check (فحص حقيقي للاتصال بالسيرفر) ──
+async function checkServerHealth(){
+  const badge = document.getElementById("server-status-badge");
+  const dot   = document.getElementById("server-status-dot");
+  const txt   = document.getElementById("server-status-text");
+  if(!badge) return;
+  try{
+    const res = await fetch(`${API_BASE}/adas/current`, { method: "GET", cache: "no-store" });
+    if(res.ok){
+      badge.classList.remove("offline");
+      dot.classList.remove("offline");
+      txt.textContent = "النظام متصل";
+    } else {
+      badge.classList.add("offline");
+      dot.classList.add("offline");
+      txt.textContent = "استجابة غير مستقرة";
+    }
+  } catch(e){
+    badge.classList.add("offline");
+    dot.classList.add("offline");
+    txt.textContent = "انقطع الاتصال بالسيرفر";
+  }
+}
+
+// ── Number & Digit Normalization (Always English / Western 0-9) ──
+function toEnDigits(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+
+// Clock
+function updateClock(){
+  const timeStr = toEnDigits(new Date().toLocaleString("ar-EG",{weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}));
+  const dtEl = document.getElementById("current-datetime");
+  if(dtEl) dtEl.textContent = timeStr;
+  const bClock = document.getElementById("banner-clock");
+  if(bClock) bClock.textContent = toEnDigits(new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));
+}
+updateClock(); setInterval(updateClock,60000);
+
+// ── 3. Map Setup & Invalidation Fix ──
+const map = L.map("admin-map",{zoomControl:true}).setView([30.06,31.24],10);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{
+  maxZoom:19,
+  attribution:"© Esri"
+}).addTo(map);
+
+// Invalidate size across all lifecycle hooks to prevent gray/unrendered tiles
+window.addEventListener("resize", () => { if(map) map.invalidateSize(); });
+window.addEventListener("focus", () => { if(map) map.invalidateSize(); });
+document.addEventListener("DOMContentLoaded", () => { if(map) map.invalidateSize(); });
+setTimeout(() => { if(map) map.invalidateSize(); }, 200);
+setTimeout(() => { if(map) map.invalidateSize(); }, 800);
+
+const accidentIcon  = L.divIcon({html:"🚨",className:"",iconSize:[28,28]});
+const hospitalIcon  = L.divIcon({html:"🏥",className:"",iconSize:[28,28]});
+const najdaIcon     = L.divIcon({html:"🚔",className:"",iconSize:[28,28]});
+const ambulanceIcon = L.divIcon({html:"🚑",className:"",iconSize:[30,30]});
+
+let adminAccidentMarkers  = [];
+let adminHospitalMarkers  = [];
+let adminNajdaMarkers     = [];
+let adminAmbulanceMarkers = [];
+let adminNajdaCircles     = [];
+let _showCoverageCircles  = true;
+let _adminMapInitialFitted = false;
+
+function toggleCoverageCircles(){
+  _showCoverageCircles = !_showCoverageCircles;
+  const btn = document.getElementById("toggle-circles-btn");
+  if(_showCoverageCircles){
+    adminNajdaCircles.forEach(c => { if(!map.hasLayer(c)) map.addLayer(c); });
+    if(btn){
+      btn.textContent = "⭕ دوائر التغطية: مفعّلة";
+      btn.style.background = "#e0f2fe";
+      btn.style.color = "#0369a1";
+      btn.style.borderColor = "#bae6fd";
+    }
+  } else {
+    adminNajdaCircles.forEach(c => { if(map.hasLayer(c)) map.removeLayer(c); });
+    if(btn){
+      btn.textContent = "⭕ دوائر التغطية: معطّلة";
+      btn.style.background = "#f3f4f6";
+      btn.style.color = "#6b7280";
+      btn.style.borderColor = "#e5e7eb";
+    }
+  }
+}
+
+function fitAdminMapToAll(force=false){
+  if(_adminMapInitialFitted && !force) return;
+  const all = [...adminAccidentMarkers, ...adminHospitalMarkers, ...adminNajdaMarkers, ...adminAmbulanceMarkers];
+  if(all.length === 0) return;
+  const group = L.featureGroup(all);
+  map.fitBounds(group.getBounds().pad(0.18), {maxZoom: 14});
+  map.invalidateSize();
+  _adminMapInitialFitted = true;
+}
+
+function updateAdminMapEntities(hosps, najds, ambs){
+  adminHospitalMarkers.forEach(m => map.removeLayer(m));
+  adminHospitalMarkers = [];
+  if(Array.isArray(hosps)){
+    hosps.forEach(h => {
+      if(h.latitude && h.longitude){
+        const m = L.marker([h.latitude, h.longitude], {icon: hospitalIcon})
+          .addTo(map)
+          .bindPopup(`
+            <div style="font-family:'Cairo',sans-serif;direction:rtl;min-width:190px;">
+              <b style="color:#059669;font-size:14px;">🏥 ${h.hospital_name}</b><br/>
+              <b>المنطقة:</b> ${h.city} — ${h.district}<br/>
+              <b>أسرّة الطوارئ:</b> ${h.available_emergency_beds ?? 0}<br/>
+              <b>الطوارئ:</b> ${h.emergency_phone || "123"}
+            </div>
+          `);
+        adminHospitalMarkers.push(m);
+      }
+    });
+  }
+
+  adminNajdaMarkers.forEach(m => map.removeLayer(m));
+  adminNajdaMarkers = [];
+  adminNajdaCircles.forEach(c => map.removeLayer(c));
+  adminNajdaCircles = [];
+
+  if(Array.isArray(najds)){
+    najds.forEach(n => {
+      if(n.latitude && n.longitude){
+        const m = L.marker([n.latitude, n.longitude], {icon: najdaIcon})
+          .addTo(map)
+          .bindPopup(`
+            <div style="font-family:'Cairo',sans-serif;direction:rtl;min-width:190px;">
+              <b style="color:#0284c7;font-size:14px;">🚔 ${n.unit_name}</b><br/>
+              <b>المنطقة:</b> ${n.city} — ${n.district}<br/>
+              <b>الدوريات المتاحة:</b> ${n.available_patrols_count ?? 0}<br/>
+              <b>نطاق التغطية:</b> ${n.coverage_radius_km || 25} كم<br/>
+              <b>الهاتف:</b> ${n.direct_phone || n.hotline_number || "122"}
+            </div>
+          `);
+        adminNajdaMarkers.push(m);
+
+        // ── 4. دوائر نطاق التغطية للنجدة ──
+        const radiusKm = Number(n.coverage_radius_km) || 25;
+        const circle = L.circle([n.latitude, n.longitude], {
+          radius: radiusKm * 1000,
+          color: "#0284c7",
+          weight: 1.5,
+          opacity: 0.8,
+          fillColor: "#38bdf8",
+          fillOpacity: 0.09,
+          dashArray: "6, 6"
+        });
+        circle.bindTooltip(`نطاق تغطية: ${n.unit_name} (${radiusKm} كم)`, {direction: "top", className: "map-tooltip"});
+        if(_showCoverageCircles){
+          circle.addTo(map);
+        }
+        adminNajdaCircles.push(circle);
+      }
+    });
+  }
+
+  adminAmbulanceMarkers.forEach(m => map.removeLayer(m));
+  adminAmbulanceMarkers = [];
+  if(Array.isArray(ambs)){
+    ambs.forEach(a => {
+      if(a.latitude && a.longitude){
+        const stMap = {
+          AVAILABLE: "🟢 متاحة",
+          EN_ROUTE: "🟡 متجهة للحادث",
+          ON_SCENE: "🟠 في موقع الحادث",
+          TRANSPORTING: "🔴 تنقل مصاباً",
+          ARRIVED: "🏥 وصلت المستشفى"
+        };
+        const m = L.marker([a.latitude, a.longitude], {icon: ambulanceIcon})
+          .addTo(map)
+          .bindPopup(`
+            <div style="font-family:'Cairo',sans-serif;direction:rtl;min-width:190px;">
+              <b style="color:#0284c7;font-size:14px;">🚑 إسعاف ${a.unit_code}</b><br/>
+              <b>المسعف/القائد:</b> ${a.driver_name || "—"}<br/>
+              <b>المحافظة:</b> ${a.city || "—"}<br/>
+              <b>الحالة:</b> ${stMap[a.status] || a.status}<br/>
+              <b>الهاتف:</b> ${a.phone || "123"}
+            </div>
+          `);
+        adminAmbulanceMarkers.push(m);
+      }
+    });
+  }
+}
+
+function updateAdminMap(rows){
+  adminAccidentMarkers.forEach(m => map.removeLayer(m));
+  adminAccidentMarkers = [];
+  rows.forEach(r => {
+    const lat = r.latitude || r.lat;
+    const lon = r.longitude || r.lon;
+    if(lat && lon){
+      const m = L.marker([lat, lon], {icon: accidentIcon})
+        .addTo(map)
+        .bindPopup(`
+          <div style="font-family:'Cairo',sans-serif;direction:rtl;min-width:180px;">
+            <b style="color:#ef4444;font-size:14px;">${r.incident_code || 'حادث'}</b><br/>
+            <b>الموقع:</b> ${r.location_name || r.location_description || 'غير محدد'}<br/>
+            <b>النوع:</b> ${r.incident_type || r.accident_type || 'طوارئ'}<br/>
+            <b>الحالة:</b> <b>${r.status || 'Open'}</b>
+          </div>
+        `);
+      adminAccidentMarkers.push(m);
+    }
+  });
+}
+
+// Load KPIs + Sync Hospitals, Najda & Ambulances on Map
+async function loadKPIs(){
+  try{
+    const h={"Authorization":"Bearer "+TOKEN};
+    const [acc,hosp,najd,ambs]=await Promise.all([
+      fetch(`${API_BASE}/accidents/statistics`,{headers:h}).then(r=>r.json()),
+      fetch(`${API_BASE}/hospitals`,{headers:h}).then(r=>r.json()),
+      fetch(`${API_BASE}/najda/units`,{headers:h}).then(r=>r.json()),
+      fetch(`${API_BASE}/ambulances`,{headers:h}).then(r=>r.ok ? r.json() : []).catch(()=>[]),
+    ]);
+    document.getElementById("kpi-accidents").textContent  = (acc.total_accidents !== undefined ? acc.total_accidents : acc.total) || "0";
+    document.getElementById("kpi-active").textContent     = (acc.active !== undefined ? acc.active : acc.active_accidents) || "0";
+    document.getElementById("kpi-hospitals").textContent  = Array.isArray(hosp)?hosp.length:"—";
+    document.getElementById("kpi-najda").textContent      = Array.isArray(najd)?najd.length:"—";
+    const ambEl = document.getElementById("kpi-ambulances");
+    if(ambEl) ambEl.textContent = Array.isArray(ambs) ? ambs.length : "—";
+    updateAdminMapEntities(hosp, najd, ambs);
+    fitAdminMapToAll(false);
+  }catch(e){console.warn("KPI load error",e);}
+}
+
+// ── Create Najda / Hospital Account Modal & Map Picker ──
+let pickerMap = null;
+let pickerMarker = null;
+
+function showEntityAlert(msg, type="error"){
+  const el = document.getElementById("entity-modal-alert");
+  if(!el) return;
+  if(!msg){ el.className = "alert-inline"; el.textContent = ""; return; }
+  el.className = `alert-inline ${type}`;
+  el.textContent = msg;
+}
+
+function toggleEntityRoleFields(){
+  const role = document.getElementById("ent-role").value;
+  document.getElementById("ent-najda-fields").style.display     = role === "NAJDA" ? "grid" : "none";
+  document.getElementById("ent-hospital-fields").style.display  = role === "HOSPITAL" ? "grid" : "none";
+  document.getElementById("ent-ambulance-fields").style.display = role === "AMBULANCE" ? "grid" : "none";
+
+  const lbl = document.getElementById("ent-name-lbl");
+  const inp = document.getElementById("ent-name");
+  const usr = document.getElementById("ent-username");
+  const distInp = document.getElementById("ent-district");
+  if(distInp) distInp.required = (role !== "AMBULANCE");
+  if(role === "NAJDA"){
+    lbl.textContent = "اسم وحدة النجدة *";
+    inp.placeholder = "مثال: وحدة نجدة الدقي";
+    usr.placeholder = "مثال: najda_dokki";
+  } else if(role === "HOSPITAL"){
+    lbl.textContent = "اسم المستشفى *";
+    inp.placeholder = "مثال: مستشفى السلام الدولي";
+    usr.placeholder = "مثال: hospital_salam";
+  } else {
+    lbl.textContent = "اسم المسعف / قائد الإسعاف *";
+    inp.placeholder = "مثال: مسعف أحمد محمود";
+    usr.placeholder = "مثال: amb_alex";
+  }
+}
+
+function setPickerCoords(lat, lon, reverseGeo=true){
+  document.getElementById("ent-lat").value = Number(lat).toFixed(6);
+  document.getElementById("ent-lon").value = Number(lon).toFixed(6);
+  if(pickerMap){
+    if(pickerMarker) pickerMarker.setLatLng([lat, lon]);
+    else {
+      pickerMarker = L.marker([lat, lon], {draggable:true}).addTo(pickerMap);
+      pickerMarker.on("dragend", function(ev){
+        const p = ev.target.getLatLng();
+        setPickerCoords(p.lat, p.lng, true);
+      });
+    }
+    pickerMap.setView([lat, lon], Math.max(pickerMap.getZoom(), 13));
+  }
+  if(reverseGeo){
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=ar`)
+      .then(r => r.json())
+      .then(d => {
+        if(d && d.address){
+          const city = d.address.state || d.address.city || d.address.governorate || "";
+          const dist = d.address.suburb || d.address.city_district || d.address.town || d.address.county || "";
+          if(city && !document.getElementById("ent-city").value) document.getElementById("ent-city").value = city;
+          if(dist && !document.getElementById("ent-district").value) document.getElementById("ent-district").value = dist;
+        }
+      }).catch(()=>{});
+  }
+}
+
+function openCreateEntityModal(defaultRole="NAJDA"){
+  document.getElementById("ent-role").value = defaultRole;
+  toggleEntityRoleFields();
+  showEntityAlert("");
+  document.getElementById("create-entity-modal").classList.add("open");
+  setTimeout(()=>{
+    if(!pickerMap){
+      pickerMap = L.map("entity-picker-map").setView([30.0444, 31.2357], 11);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"© Esri"}).addTo(pickerMap);
+      pickerMap.on("click", e => setPickerCoords(e.latlng.lat, e.latlng.lng, true));
+      setPickerCoords(30.0444, 31.2357, false);
+    } else {
+      pickerMap.invalidateSize();
+    }
+  }, 150);
+}
+
+function closeCreateEntityModal(){
+  document.getElementById("create-entity-modal").classList.remove("open");
+}
+
+async function searchEntityLocation(){
+  const q = document.getElementById("ent-loc-search").value.trim();
+  if(!q) return;
+  try{
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ", Egypt")}&limit=1&accept-language=ar`);
+    const arr = await res.json();
+    if(arr && arr[0]){
+      setPickerCoords(parseFloat(arr[0].lat), parseFloat(arr[0].lon), true);
+    } else {
+      showEntityAlert("لم يتم العثور على هذا الموقع، اضغط مباشرة على الخريطة.", "error");
+    }
+  }catch(e){}
+}
+
+function useCurrentLocationForEntity(){
+  if(!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    setPickerCoords(pos.coords.latitude, pos.coords.longitude, true);
+  });
+}
+
+async function submitCreateEntity(e){
+  e.preventDefault();
+  showEntityAlert("");
+  const btn = document.getElementById("ent-submit-btn");
+  btn.disabled = true;
+  btn.textContent = "⏳ جاري إنشاء الحساب وتثبيت الموقع...";
+
+  const icuBlood = document.getElementById("ent-icu-blood").value;
+  const roleVal = document.getElementById("ent-role").value;
+  const payload = {
+    role: roleVal,
+    entity_name: document.getElementById("ent-name").value.trim(),
+    username: document.getElementById("ent-username").value.trim(),
+    password: document.getElementById("ent-password").value,
+    phone: document.getElementById("ent-phone").value.trim(),
+    email: document.getElementById("ent-email").value.trim() || null,
+    city: document.getElementById("ent-city").value.trim(),
+    district: document.getElementById("ent-district").value.trim() || "المركز",
+    latitude: parseFloat(document.getElementById("ent-lat").value),
+    longitude: parseFloat(document.getElementById("ent-lon").value),
+    available_patrols_count: parseInt(document.getElementById("ent-patrols").value) || 5,
+    coverage_radius_km: parseFloat(document.getElementById("ent-radius").value) || 25,
+    available_emergency_beds: parseInt(document.getElementById("ent-beds").value) || 15,
+    has_blood_bank: icuBlood === "both" || icuBlood === "blood",
+    has_icu: icuBlood === "both" || icuBlood === "icu",
+    unit_code: (document.getElementById("ent-amb-code")?.value || "").trim() || null,
+    driver_name: roleVal === "AMBULANCE" ? document.getElementById("ent-name").value.trim() : null
+  };
+
+  try{
+    const res = await fetch(`${API_BASE}/admin/create-account`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+      body:JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.detail || "تعذر إنشاء الحساب");
+
+    showEntityAlert(`✅ تم إنشاء حساب "${data.entity_name}" بنجاح وتثبيته على الخريطة!`, "success");
+    document.getElementById("create-entity-form").reset();
+    await loadKPIs();
+    map.setView([payload.latitude, payload.longitude], 13);
+    setTimeout(() => closeCreateEntityModal(), 1300);
+  }catch(err){
+    showEntityAlert("❌ " + err.message, "error");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "✅ إنشاء الحساب وتثبيته على الخريطة";
+  }
+}
+
+// Load accidents
+async function loadAccidents(){
+  const status   = document.getElementById("filter-status").value;
+  const severity = document.getElementById("filter-severity").value;
+  let url = `${API_BASE}/accidents?limit=50`;
+  if(status)   url+=`&status=${status}`;
+  if(severity) url+=`&severity=${severity}`;
+  try{
+    const res = await fetch(url,{headers:{"Authorization":"Bearer "+TOKEN}});
+    const data= await res.json();
+    const rows = Array.isArray(data) ? data : (data.accidents || []);
+    const tbody= document.getElementById("accidents-body");
+    const recent= document.getElementById("recent-accidents-body");
+    
+    updateAdminMap(rows);
+    fitAdminMapToAll(false);
+
+    if(!rows.length){
+      tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;">لا توجد حوادث</td></tr>';
+      recent.innerHTML='<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">لا توجد حوادث</td></tr>';
+      return;
+    }
+    const severityLabel={critical:"حرج",high:"مرتفع",medium:"متوسط",low:"منخفض",Critical:"حرج",Severe:"شديد",Moderate:"متوسط",Minor:"بسيط"};
+    const statusLabel={active:"نشط",resolved:"محلول",pending:"معلق",Open:"نشط مفتوح",Dispatched:"تم الإيفاد",Resolved:"تم الإغلاق"};
+    const statusClass={active:"badge-red",resolved:"badge-green",pending:"badge-amber",Open:"badge-red",Dispatched:"badge-amber",Resolved:"badge-green"};
+    tbody.innerHTML = rows.map((r,i)=>`
+      <tr>
+        <td>${i+1}</td>
+        <td>${r.location_name || r.location_description||"—"}</td>
+        <td>${r.incident_type || r.accident_type||"—"}</td>
+        <td>${severityLabel[r.severity_level || r.severity]||r.severity_level||r.severity||"—"}</td>
+        <td><span class="badge ${statusClass[r.status]||'badge-red'}">${statusLabel[r.status]||r.status||"—"}</span></td>
+        <td>${r.accident_datetime ? toEnDigits(new Date(r.accident_datetime).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}) + " · " + new Date(r.accident_datetime).toLocaleDateString("ar-EG")) : "الآن"}</td>
+      </tr>`).join("");
+    recent.innerHTML = rows.slice(0,5).map(r=>`
+      <tr>
+        <td>${r.location_name || r.location_description||"—"}</td>
+        <td>${r.incident_type || r.accident_type||"—"}</td>
+        <td><span class="badge ${statusClass[r.status]||'badge-red'}">${statusLabel[r.status]||r.status||"—"}</span></td>
+      </tr>`).join("");
+  }catch(e){
+    document.getElementById("accidents-body").innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;">تعذر تحميل البيانات</td></tr>';
+  }
+}
+
+// Init calls + Real-Time WebSocket
+function connectAdminWS(){
+  try{
+    const ws = new WebSocket("ws://127.0.0.1:8000/ws/live");
+    ws.onmessage = () => { loadKPIs(); loadAccidents(); };
+    ws.onclose = () => setTimeout(connectAdminWS, 3000);
+  }catch(e){}
+}
+
+verifyAuthWithServer();
+checkServerHealth();
+loadKPIs();
+loadAccidents();
+connectAdminWS();
+
+// Fallback Polling
+setInterval(()=>{ 
+  loadKPIs(); 
+  loadAccidents(); 
+  checkServerHealth();
+}, 8000);
+</script>
+</body>
+</html>

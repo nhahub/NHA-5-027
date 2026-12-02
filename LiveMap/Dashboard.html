@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحليلات المتقدمة — منظومة التنقل الذكي</title>
+
+    <!-- Cairo Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<style>
+/* =========================================================
+   ROOT & GLOBAL (Light Palette — No Dark Colors)
+========================================================= */
+:root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --border: #e5e7eb;
+    --text: #111827;
+    --muted: #6b7280;
+    --primary: #10b981;
+    --primary-h: #059669;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --info: #0284c7;
+    --indigo: #6366f1;
+    --shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 20px rgba(0,0,0,0.08);
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 20px;
+    --sidebar-w: 240px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+    height: 100%;
+    font-family: "Cairo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+}
+
+/* =========================================================
+   UNIFIED SIDEBAR + MAIN LAYOUT (Same as AdminDashboard)
+========================================================= */
+.layout { display: flex; height: 100vh; overflow: hidden; }
+.sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+}
+.sidebar-brand {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid var(--border);
+}
+.sidebar-brand .icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 8px;
+    box-shadow: 0 4px 12px rgba(245,158,11,.3);
+}
+.sidebar-brand h2 { font-size: 14px; font-weight: 900; line-height: 1.3; }
+.sidebar-brand p { font-size: 11px; color: var(--muted); font-weight: 600; }
+.sidebar-nav { flex: 1; padding: 14px 10px; overflow-y: auto; }
+.nav-section { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; padding: 14px 8px 6px; }
+.nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; color: var(--muted);
+    cursor: pointer; text-decoration: none;
+    transition: background .18s, color .18s; margin-bottom: 2px;
+}
+.nav-item:hover { background: #f3f4f6; color: var(--text); }
+.nav-item.active { background: linear-gradient(135deg, rgba(16,185,129,.15), rgba(16,185,129,.05)); color: var(--primary); font-weight: 800; }
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.sidebar-footer { padding: 14px 18px; border-top: 1px solid var(--border); }
+.user-card { display: flex; align-items: center; gap: 10px; padding: 10px; background: #f9fafb; border-radius: 8px; }
+.user-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+}
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 11px; color: var(--muted); font-weight: 600; }
+.logout-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; transition: color .18s; }
+.logout-btn:hover { color: var(--danger); }
+
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm); flex-shrink: 0;
+}
+.topbar-title h1 { font-size: 18px; font-weight: 900; }
+.topbar-title p { font-size: 12px; color: var(--muted); font-weight: 600; }
+.content { flex: 1; overflow-y: auto; padding: 24px 28px 50px; }
+
+.nav-btn {
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    font-family: "Cairo", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+.nav-btn:hover { background: #f3f4f6; border-color: #cbd5e1; }
+.nav-btn.primary { background: var(--primary); color: white; border-color: var(--primary); }
+.nav-btn.primary:hover { background: var(--primary-h); }
+
+/* =========================================================
+   MAIN CONTAINER
+========================================================= */
+.dashboard-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ── UNIFIED WELCOME BANNER ── */
+.welcome-banner {
+    background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+    border: 1.5px solid #bbf7d0;
+    border-radius: var(--radius-md);
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+}
+
+.welcome-info { display: flex; align-items: center; gap: 14px; }
+
+.welcome-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(16,185,129,.25);
+}
+
+.welcome-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.role-pill {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 11px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.admin-pill { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.driver-pill { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+
+.welcome-sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-top: 3px;
+}
+
+.welcome-meta { display: flex; align-items: center; gap: 18px; }
+.meta-item { text-align: left; }
+.meta-label { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; }
+.meta-val { font-size: 12.5px; font-weight: 800; color: var(--text); }
+.meta-val.online { color: var(--primary); }
+
+/* =========================================================
+   STAT CARDS (KPIs)
+========================================================= */
+.stat-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.stat-card {
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1.5px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.stat-card .card-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.stat-card .card-icon.green  { background: rgba(16,185,129,0.12); }
+.stat-card .card-icon.blue   { background: rgba(2,132,199,0.12); }
+.stat-card .card-icon.red    { background: rgba(239,68,68,0.12); }
+.stat-card .card-icon.yellow { background: rgba(245,158,11,0.12); }
+
+.stat-card .card-value {
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 3px;
+}
+
+.stat-card .card-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.stat-card .card-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+}
+
+.badge-green  { background: rgba(16,185,129,0.12); color: #059669; }
+.badge-red    { background: rgba(239,68,68,0.12); color: #dc2626; }
+.badge-yellow { background: rgba(245,158,11,0.12); color: #b45309; }
+
+/* =========================================================
+   TRIPS HIGHLIGHT ROW
+========================================================= */
+.trips-bar {
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.trip-metric {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.trip-metric .icon { font-size: 20px; }
+.trip-metric .val { font-size: 15px; font-weight: 900; color: var(--text); }
+.trip-metric .lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+/* =========================================================
+   CHART CARDS & GRID
+========================================================= */
+.charts-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 20px;
+}
+
+.chart-card {
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    box-shadow: var(--shadow-sm);
+    border: 1.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+}
+
+.chart-card h3 {
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chart-card .chart-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 16px;
+}
+
+.chart-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.chart-wrapper.timeline {
+    height: 290px;
+}
+
+.chart-wrapper.doughnut {
+    height: 290px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* =========================================================
+   ALERTS TABLE
+========================================================= */
+.alerts-section {
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    box-shadow: var(--shadow-sm);
+    border: 1.5px solid var(--border);
+}
+
+.alerts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.alerts-header h3 {
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.alerts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.alerts-table thead th {
+    text-align: right;
+    padding: 10px 14px;
+    background: #f9fafb;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11.5px;
+    border-bottom: 1.5px solid var(--border);
+}
+
+.alerts-table tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.alerts-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.alerts-table tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.severity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.severity-badge.critical { background: rgba(239,68,68,0.12); color: #dc2626; }
+.severity-badge.warning  { background: rgba(245,158,11,0.12); color: #b45309; }
+.severity-badge.info     { background: rgba(16,185,129,0.12); color: #059669; }
+
+.risk-bar {
+    width: 70px;
+    height: 7px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.risk-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s;
+}
+
+.loading-overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 140px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    gap: 10px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+@media (max-width: 1024px) {
+    .stat-cards { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+    .sidebar { display: none; }
+    .welcome-banner { flex-direction: column; align-items: flex-start; }
+    .welcome-meta { width: 100%; justify-content: space-between; }
+    .stat-cards { grid-template-columns: 1fr; }
+    .content { padding: 16px 14px 40px; }
+    .topbar { padding: 12px 16px; }
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<!-- SIDEBAR (Unified with AdminDashboard) -->
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <div class="icon">👑</div>
+        <h2>غرفة العمليات المركزية</h2>
+        <p>Egypt IMERS — Analytics</p>
+    </div>
+    <div class="sidebar-nav">
+        <div class="nav-section">الرئيسية</div>
+        <a class="nav-item" href="AdminDashboard.html"><span class="nav-icon">📊</span> غرفة العمليات المركزية</a>
+        <a class="nav-item active" href="Dashboard.html"><span class="nav-icon">📈</span> التحليلات المتقدمة</a>
+
+        <div class="nav-section">أقسام التحليل</div>
+        <a class="nav-item" href="#timelineChart"><span class="nav-icon">📉</span> تطور درجة الخطورة</a>
+        <a class="nav-item" href="#doughnutChart"><span class="nav-icon">🎯</span> تصنيف سلوك السائق</a>
+        <a class="nav-item" href="#alerts-table"><span class="nav-icon">📋</span> سجل التنبيهات التفصيلي</a>
+
+        <div class="nav-section">النظام والجلسة</div>
+        <button class="nav-item" style="width:100%;border:none;background:none;text-align:right;cursor:pointer;font-family:'Cairo',sans-serif;" onclick="loadAllData()"><span class="nav-icon">🔄</span> تحديث البيانات</button>
+        <a class="nav-item" href="index.html" onclick="logout()"><span class="nav-icon">🚪</span> تسجيل الخروج</a>
+    </div>
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar">👑</div>
+            <div class="user-info">
+                <div class="user-name" id="sidebar-user-name">المدير العام</div>
+                <div class="user-role" id="sidebar-user-role">ADMIN</div>
+            </div>
+            <button class="logout-btn" onclick="logout()" title="خروج">⇥</button>
+        </div>
+    </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="topbar">
+        <div class="topbar-title">
+            <h1>📈 غرفة التحليلات المتقدمة لمؤشرات السلامة</h1>
+            <p>تحليل سلوك السائقين، مخاطر الطرق، ومؤشرات ADAS الذكية</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+            <button class="nav-btn" onclick="loadAllData()">🔄 تحديث حي</button>
+            <a class="nav-btn" href="AdminDashboard.html">👑 العودة لغرفة العمليات</a>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="dashboard-container">
+
+    <!-- UNIFIED IDENTITY BANNER -->
+    <div class="welcome-banner">
+        <div class="welcome-info">
+            <div class="welcome-avatar">📈</div>
+            <div>
+                <div class="welcome-title">
+                    مرحباً، <span id="banner-user-name">المدير العام</span> 👋
+                    <span class="role-pill admin-pill" id="banner-role-badge">👑 الإدارة المركزية — التحليلات المتقدمة</span>
+                </div>
+                <div class="welcome-sub" id="banner-user-meta">
+                    📍 رصد سلوك السائقين وتحليل مخاطر الطريق وأنظمة ADAS الذكية على مستوى الجمهورية
+                </div>
+            </div>
+        </div>
+        <div class="welcome-meta">
+            <div class="meta-item">
+                <span class="meta-label">حالة الرصد</span>
+                <span class="meta-val online">🟢 متصل ومحدث</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">التوقيت</span>
+                <span class="meta-val" id="banner-clock">—</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div class="stat-cards">
+        <div class="stat-card">
+            <div class="card-icon green">🛡️</div>
+            <div>
+                <div class="card-value" id="safety-score-val">--%</div>
+                <div class="card-label">مؤشر السلامة العام (Safety Score)</div>
+            </div>
+            <div class="card-badge badge-green" id="safety-badge">--</div>
+        </div>
+        <div class="stat-card">
+            <div class="card-icon blue">📋</div>
+            <div>
+                <div class="card-value" id="total-events-val">--</div>
+                <div class="card-label">إجمالي تنبيهات القيادة المرصودة</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="card-icon red">🚨</div>
+            <div>
+                <div class="card-value" id="critical-val" style="color:var(--danger);">--</div>
+                <div class="card-label">حالات حرجة (نعاس / إغماء)</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="card-icon yellow">⚠️</div>
+            <div>
+                <div class="card-value" id="warning-val" style="color:var(--warning);">--</div>
+                <div class="card-label">تنبيهات تحذيرية (تشتت / هاتف)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trips & Mobility Bar -->
+    <div class="trips-bar">
+        <div class="trip-metric">
+            <span class="icon">🛣️</span>
+            <div>
+                <div class="val" id="bar-total-km">-- كم</div>
+                <div class="lbl">إجمالي مسافات الرحلات</div>
+            </div>
+        </div>
+        <div class="trip-metric">
+            <span class="icon">📍</span>
+            <div>
+                <div class="val" id="bar-total-trips">-- رحلة</div>
+                <div class="lbl">الرحلات المنفذة بالمنظومة</div>
+            </div>
+        </div>
+        <div class="trip-metric">
+            <span class="icon">🎯</span>
+            <div>
+                <div class="val" id="bar-avg-risk">--</div>
+                <div class="lbl">متوسط درجة الخطر المحسوبة</div>
+            </div>
+        </div>
+        <div class="trip-metric">
+            <span class="icon">✅</span>
+            <div>
+                <div class="val" id="bar-safe-events">--</div>
+                <div class="lbl">فترات انتباه آمنة طبيعية</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 1: Timeline + Event Types -->
+    <div class="charts-grid">
+        <!-- Timeline Chart -->
+        <div class="chart-card">
+            <h3>📈 تطور درجة الخطورة على مدار الوقت</h3>
+            <div class="chart-subtitle">متوسط وأقصى خطورة مجمعة بالدقيقة أثناء فترات القيادة</div>
+            <div class="chart-wrapper timeline">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Event Types Doughnut -->
+        <div class="chart-card">
+            <h3>🎯 تصنيف أنواع تنبيهات السائق</h3>
+            <div class="chart-subtitle">نسبة كل سلوك خطر مرصود بواسطة ADAS</div>
+            <div class="chart-wrapper doughnut">
+                <canvas id="doughnutChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 2: Daily Trend + Severity Distribution -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3>📅 مؤشر السلامة اليومي والتنبيهات</h3>
+            <div class="chart-subtitle">تطور درجات السلامة عبر الأيام السابقة</div>
+            <div class="chart-wrapper timeline">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>🔴 توزيع مستويات الخطورة</h3>
+            <div class="chart-subtitle">نسبة التنبيهات الحرجة والتحذيرية والآمنة</div>
+            <div class="chart-wrapper doughnut">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Alerts Table -->
+    <div class="alerts-section">
+        <div class="alerts-header">
+            <h3>🔔 سجل التنبيهات اللحظية الحديثة</h3>
+            <span style="font-size:12px;color:var(--muted);" id="alerts-count-tag">أحدث 30 تنبيه</span>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="alerts-table" id="alerts-table">
+                <thead>
+                    <tr>
+                        <th>التوقيت والتاريخ</th>
+                        <th>نوع التنبيه والسلوك</th>
+                        <th>المستوى</th>
+                        <th>مؤشر الخطر</th>
+                        <th>مستوى العين (EAR)</th>
+                        <th>مستوى الفم (MAR)</th>
+                    </tr>
+                </thead>
+                <tbody id="alerts-tbody">
+                    <tr>
+                        <td colspan="6">
+                            <div class="loading-overlay">
+                                <div class="spinner"></div>
+                                جاري استرجاع السجلات الحية...
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+        </div><!-- /dashboard-container -->
+    </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+<script>
+const API_BASE = 'http://127.0.0.1:8000';
+const TOKEN = localStorage.getItem("egypt_mobility_token");
+let USER = null;
+
+try {
+    USER = JSON.parse(localStorage.getItem("egypt_mobility_user") || "{}");
+} catch(e){
+    USER = {};
+}
+
+// ── 1. Auth Guard ──
+if(!TOKEN || !USER || !USER.role){
+    window.location.replace("index.html");
+    throw new Error("Unauthorized");
+}
+
+function logout(){
+    localStorage.removeItem("egypt_mobility_token");
+    localStorage.removeItem("egypt_mobility_user");
+    window.location.replace("index.html");
+}
+
+// ── Number & Digit Normalization (Guarantees English / Western 0-9 digits) ──
+function toEnDigits(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+
+function formatEnNumber(num, decimals = null) {
+    if (num === null || num === undefined || isNaN(num)) return '0';
+    const n = Number(num);
+    if (decimals !== null) {
+        return n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+    return n.toLocaleString('en-US');
+}
+
+// Set user identity in banner & sidebar
+const uName = USER.full_name || USER.username || "المسؤول";
+document.getElementById("banner-user-name").textContent = uName;
+const sbName = document.getElementById("sidebar-user-name");
+const sbRole = document.getElementById("sidebar-user-role");
+if(sbName) sbName.textContent = uName;
+if(sbRole) sbRole.textContent = USER.role || "ADMIN";
+if(USER.role === "DRIVER"){
+    const badge = document.getElementById("banner-role-badge");
+    badge.textContent = "🚗 سائق — مؤشرات رحلاتي";
+    badge.className = "role-pill driver-pill";
+}
+
+function updateClock(){
+    const bClock = document.getElementById("banner-clock");
+    if(bClock) {
+        const timeStr = new Date().toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"});
+        bClock.textContent = toEnDigits(timeStr);
+    }
+}
+updateClock(); setInterval(updateClock, 30000);
+
+// Chart instances
+let timelineChartInstance = null;
+let doughnutChartInstance = null;
+let severityChartInstance = null;
+let dailyChartInstance = null;
+
+// =========================================================
+// EVENT TYPE ARABIC LABELS & COLORS
+// =========================================================
+const EVENT_LABELS = {
+    'DISTRACTED': '👀 تشتت الانتباه',
+    'PHONE': '📱 استخدام الهاتف',
+    'DROWSY': '😴 إرهاق ونعاس',
+    'FAINTING': '🛑 إغماء وفقدان وعي',
+    'YAWNING': '🥱 تثاؤب متكرر',
+    'HIGH_RISK': '⚡ سلوك عالي الخطورة',
+    'POSSIBLE_UNCONSCIOUSNESS': '🆘 اشتباه إغماء',
+    'CRITICAL': '🚨 حالة حرجة',
+    'WARNING': '⚠️ تنبيه قيادة',
+    'SAFE': '✅ حالة انتباه طبيعية',
+};
+
+const EVENT_COLORS = {
+    'DISTRACTED': '#6366f1',
+    'PHONE': '#0284c7',
+    'DROWSY': '#dc2626',
+    'FAINTING': '#991b1b',
+    'YAWNING': '#f97316',
+    'HIGH_RISK': '#e11d48',
+    'POSSIBLE_UNCONSCIOUSNESS': '#7f1d1d',
+    'CRITICAL': '#ef4444',
+    'WARNING': '#f59e0b',
+    'SAFE': '#10b981',
+};
+
+function getEventColor(type) {
+    return EVENT_COLORS[type] || '#64748b';
+}
+
+// =========================================================
+// LOAD ALL ANALYTICS DATA
+// =========================================================
+async function loadAllData() {
+    try {
+        const [summaryRes, timelineRes, distRes, alertsRes, historyRes] = await Promise.all([
+            fetch(`${API_BASE}/analytics/summary`, {headers:{"Authorization":"Bearer "+TOKEN}}),
+            fetch(`${API_BASE}/analytics/timeline`, {headers:{"Authorization":"Bearer "+TOKEN}}),
+            fetch(`${API_BASE}/analytics/alerts-distribution`, {headers:{"Authorization":"Bearer "+TOKEN}}),
+            fetch(`${API_BASE}/analytics/recent-alerts?limit=30`, {headers:{"Authorization":"Bearer "+TOKEN}}),
+            fetch(`${API_BASE}/analytics/driver-score-history`, {headers:{"Authorization":"Bearer "+TOKEN}}),
+        ]);
+
+        const summary = await summaryRes.json();
+        const timeline = await timelineRes.json();
+        const distribution = await distRes.json();
+        const alerts = await alertsRes.json();
+        const history = await historyRes.json();
+
+        updateStatCards(summary);
+        renderTimelineChart(timeline.timeline || []);
+        renderDoughnutChart(distribution.by_event_type || {});
+        renderSeverityChart(distribution.by_severity || {});
+        renderDailyChart(history.history || []);
+        renderAlertsTable(alerts.alerts || []);
+
+    } catch (err) {
+        console.error('خطأ في تحميل بيانات التحليلات:', err);
+        document.getElementById('alerts-tbody').innerHTML = `
+            <tr><td colspan="6" style="text-align:center; padding:30px; color:#ef4444; font-weight:700;">
+                ❌ تعذر الاتصال بالسيرفر — تأكد من تشغيل FastAPI
+            </td></tr>`;
+    }
+}
+
+// =========================================================
+// STAT CARDS & METRICS
+// =========================================================
+function updateStatCards(data) {
+    const rawScore = data.safety_score_pct !== undefined ? data.safety_score_pct : 100;
+    const score = Number(rawScore);
+    const scoreEl = document.getElementById('safety-score-val');
+    scoreEl.textContent = formatEnNumber(score, score % 1 !== 0 ? 1 : 0) + '%';
+
+    const badge = document.getElementById('safety-badge');
+    if (score >= 90) {
+        badge.textContent = '🏆 ممتاز';
+        badge.className = 'card-badge badge-green';
+        scoreEl.style.color = '#059669';
+    } else if (score >= 70) {
+        badge.textContent = '👍 جيد';
+        badge.className = 'card-badge badge-yellow';
+        scoreEl.style.color = '#d97706';
+    } else {
+        badge.textContent = '⚠️ يحتاج تدخلاً';
+        badge.className = 'card-badge badge-red';
+        scoreEl.style.color = '#dc2626';
+    }
+
+    // Dynamic metrics unified to English numerals (0-9)
+    document.getElementById('total-events-val').textContent = formatEnNumber(data.total_events || 0);
+    document.getElementById('critical-val').textContent = formatEnNumber(data.critical_count || 0);
+    document.getElementById('warning-val').textContent = formatEnNumber(data.warning_count || 0);
+
+    // Trips bar (All English Digits 0-9)
+    const totalKm = data.total_km !== undefined ? Number(data.total_km) : 0;
+    document.getElementById('bar-total-km').textContent = formatEnNumber(totalKm, 1) + ' كم';
+    document.getElementById('bar-total-trips').textContent = formatEnNumber(data.total_trips || 0) + ' رحلة';
+    const avgRisk = data.avg_risk_score !== undefined ? Number(data.avg_risk_score) : 0;
+    document.getElementById('bar-avg-risk').textContent = formatEnNumber(avgRisk, 1) + ' / 100';
+    document.getElementById('bar-safe-events').textContent = formatEnNumber(data.safe_count || 0);
+}
+
+// =========================================================
+// TIMELINE CHART
+// =========================================================
+function renderTimelineChart(timeline) {
+    if (timelineChartInstance) timelineChartInstance.destroy();
+    const ctx = document.getElementById('timelineChart').getContext('2d');
+
+    const labels = timeline.map(t => {
+        const parts = t.time.split('T');
+        return toEnDigits(parts.length > 1 ? parts[1] : t.time);
+    });
+
+    timelineChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'متوسط درجة الخطر',
+                    data: timeline.map(t => t.avg_risk),
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+                    borderWidth: 2.5,
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 3,
+                    pointHoverRadius: 6,
+                },
+                {
+                    label: 'أقصى خطر مسجل',
+                    data: timeline.map(t => t.max_risk),
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                    borderWidth: 2,
+                    borderDash: [5, 4],
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 2,
+                    pointHoverRadius: 5,
+                },
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { color: '#374151', font: { family: 'Cairo', weight: '700', size: 12 } }
+                },
+                tooltip: {
+                    rtl: true,
+                    textDirection: 'rtl',
+                    titleFont: { family: 'Cairo' },
+                    bodyFont: { family: 'Cairo' },
+                    callbacks: {
+                        label: (ctx) => `${ctx.dataset.label}: ${formatEnNumber(Number(ctx.raw).toFixed(1))}`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#6b7280', font: { family: 'Cairo', size: 11 }, maxRotation: 45 },
+                    grid: { color: '#f1f5f9' }
+                },
+                y: {
+                    min: 0,
+                    max: 100,
+                    ticks: {
+                        color: '#6b7280',
+                        font: { family: 'Cairo', size: 11 },
+                        callback: v => formatEnNumber(v)
+                    },
+                    grid: { color: '#f1f5f9' }
+                }
+            }
+        }
+    });
+}
+
+// =========================================================
+// EVENT TYPES DOUGHNUT CHART (Clean & No Overlaps)
+// =========================================================
+function renderDoughnutChart(byType) {
+    if (doughnutChartInstance) doughnutChartInstance.destroy();
+    const ctx = document.getElementById('doughnutChart').getContext('2d');
+
+    const keys = Object.keys(byType).filter(k => k !== 'TRIP_SUMMARY');
+    const labels = keys.map(k => EVENT_LABELS[k] || k);
+    const values = keys.map(k => byType[k]);
+    const colors = keys.map(k => getEventColor(k));
+
+    doughnutChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors,
+                borderWidth: 2,
+                borderColor: '#ffffff',
+                hoverOffset: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '60%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#374151',
+                        font: { family: 'Cairo', weight: '700', size: 11.5 },
+                        padding: 12,
+                        usePointStyle: true,
+                        pointStyleWidth: 9,
+                    }
+                },
+                tooltip: {
+                    rtl: true,
+                    textDirection: 'rtl',
+                    titleFont: { family: 'Cairo' },
+                    bodyFont: { family: 'Cairo' },
+                    callbacks: {
+                        label: (ctx) => ` ${ctx.label}: ${formatEnNumber(ctx.raw)} تنبيه`
+                    }
+                }
+            }
+        }
+    });
+}
+
+// =========================================================
+// SEVERITY CHART
+// =========================================================
+function renderSeverityChart(bySeverity) {
+    if (severityChartInstance) severityChartInstance.destroy();
+    const ctx = document.getElementById('severityChart').getContext('2d');
+
+    const colorMap = { 'CRITICAL': '#ef4444', 'WARNING': '#f59e0b', 'INFO': '#10b981' };
+    const labelMap = { 'CRITICAL': '🚨 خطورة حرجة', 'WARNING': '⚠️ تنبيهات تحذيرية', 'INFO': '✅ قيادة آمنة' };
+
+    const keys = Object.keys(bySeverity).filter(k => k !== 'TRIP');
+    const labels = keys.map(k => labelMap[k] || k);
+    const values = keys.map(k => bySeverity[k]);
+    const colors = keys.map(k => colorMap[k] || '#94a3b8');
+
+    severityChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors,
+                borderWidth: 2,
+                borderColor: '#ffffff',
+                hoverOffset: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '58%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#374151',
+                        font: { family: 'Cairo', weight: '700', size: 12 },
+                        padding: 12,
+                        usePointStyle: true,
+                    }
+                },
+                tooltip: {
+                    rtl: true,
+                    textDirection: 'rtl',
+                    titleFont: { family: 'Cairo' },
+                    bodyFont: { family: 'Cairo' },
+                    callbacks: {
+                        label: (ctx) => ` ${ctx.label}: ${formatEnNumber(ctx.raw)} حالة`
+                    }
+                }
+            }
+        }
+    });
+}
+
+// =========================================================
+// DAILY SAFETY CHART
+// =========================================================
+function renderDailyChart(history) {
+    if (dailyChartInstance) dailyChartInstance.destroy();
+    const ctx = document.getElementById('dailyChart').getContext('2d');
+
+    const labels = history.map(h => toEnDigits(h.date));
+
+    dailyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'مؤشر السلامة %',
+                    data: history.map(h => h.safety_score_pct),
+                    backgroundColor: history.map(h =>
+                        h.safety_score_pct >= 90 ? 'rgba(16,185,129,0.75)' :
+                        h.safety_score_pct >= 70 ? 'rgba(245,158,11,0.75)' :
+                        'rgba(239,68,68,0.75)'
+                    ),
+                    borderRadius: 8,
+                    barThickness: 34,
+                    yAxisID: 'y',
+                },
+                {
+                    label: 'متوسط درجة الخطر',
+                    data: history.map(h => h.avg_risk_score),
+                    type: 'line',
+                    borderColor: '#ef4444',
+                    borderWidth: 2,
+                    tension: 0.35,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#ef4444',
+                    yAxisID: 'y1',
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { color: '#374151', font: { family: 'Cairo', weight: '700', size: 12 } }
+                },
+                tooltip: {
+                    rtl: true,
+                    titleFont: { family: 'Cairo' },
+                    bodyFont: { family: 'Cairo' },
+                    callbacks: {
+                        label: (ctx) => {
+                            if (ctx.dataset.yAxisID === 'y') {
+                                return ` مؤشر السلامة: ${formatEnNumber(Number(ctx.raw).toFixed(1))}%`;
+                            }
+                            return ` متوسط درجة الخطر: ${formatEnNumber(Number(ctx.raw).toFixed(1))}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#6b7280', font: { family: 'Cairo', size: 11 } },
+                    grid: { display: false }
+                },
+                y: {
+                    position: 'right',
+                    min: 0, max: 100,
+                    ticks: {
+                        color: '#059669',
+                        font: { family: 'Cairo', size: 11 },
+                        callback: v => formatEnNumber(v) + '%'
+                    },
+                    grid: { color: '#f1f5f9' }
+                },
+                y1: {
+                    position: 'left',
+                    min: 0, max: 100,
+                    ticks: {
+                        color: '#dc2626',
+                        font: { family: 'Cairo', size: 11 },
+                        callback: v => formatEnNumber(v)
+                    },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+}
+
+// =========================================================
+// RECENT ALERTS TABLE (Clean Values & Real EAR/MAR)
+// =========================================================
+function renderAlertsTable(alerts) {
+    const tbody = document.getElementById('alerts-tbody');
+
+    if (!alerts || alerts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--muted);">
+            ✅ لا توجد تنبيهات قيادة مسجلة حالياً
+        </td></tr>`;
+        return;
+    }
+
+    const countTag = document.getElementById('alerts-count-tag');
+    if (countTag) {
+        countTag.textContent = `أحدث ${formatEnNumber(alerts.length)} تنبيه مسجل`;
+    }
+
+    tbody.innerHTML = alerts.map(a => {
+        const ts = a.timestamp || '';
+        const timeStr = toEnDigits(ts.includes('T') ? ts.split('T')[1].slice(0, 8) : ts.slice(11, 19));
+        const dateStr = toEnDigits(ts.slice(0, 10));
+        const etype = a.event_type || '';
+        const sev = a.severity || 'WARNING';
+        const risk = typeof a.risk_score === 'number' ? Math.round(a.risk_score) : 0;
+
+        const earVal = a.features?.EAR;
+        const marVal = a.features?.MAR;
+        const ear = (earVal !== null && earVal !== undefined && !isNaN(earVal)) ? Number(earVal).toFixed(3) : '-';
+        const mar = (marVal !== null && marVal !== undefined && !isNaN(marVal)) ? Number(marVal).toFixed(3) : '-';
+
+        const sevClass = sev === 'CRITICAL' ? 'critical' : sev === 'WARNING' ? 'warning' : 'info';
+        const sevLabel = sev === 'CRITICAL' ? '🚨 حرج' : sev === 'WARNING' ? '⚠️ تحذير' : '✅ آمن';
+
+        const barColor = risk >= 70 ? '#ef4444' : risk >= 40 ? '#f59e0b' : '#10b981';
+
+        return `<tr>
+            <td style="white-space:nowrap;">
+                <div style="font-weight:800; font-size:12.5px;">${timeStr}</div>
+                <div style="font-size:11px; color:var(--muted);">${dateStr}</div>
+            </td>
+            <td>
+                <span style="font-weight:800; color:${getEventColor(etype)}; font-size:13px;">
+                    ${EVENT_LABELS[etype] || etype}
+                </span>
+            </td>
+            <td><span class="severity-badge ${sevClass}">${sevLabel}</span></td>
+            <td>
+                <span style="font-weight:800; margin-left:6px; font-size:12px;">${formatEnNumber(risk)}</span>
+                <div class="risk-bar"><div class="risk-bar-fill" style="width:${risk}%; background:${barColor};"></div></div>
+            </td>
+            <td style="font-family:monospace; font-size:12.5px; font-weight:700;">${ear}</td>
+            <td style="font-family:monospace; font-size:12.5px; font-weight:700;">${mar}</td>
+        </tr>`;
+    }).join('');
+}
+
+// =========================================================
+// INIT
+// =========================================================
+document.addEventListener('DOMContentLoaded', () => {
+    loadAllData();
+    setInterval(loadAllData, 20000);
+});
+</script>
+
+</body>
+</html>

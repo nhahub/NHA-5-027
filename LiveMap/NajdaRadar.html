@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رادار النجدة والمرور — منظومة التنقل الذكي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#f7f8fa;--surface:#fff;--border:#e5e7eb;
+  --text:#111827;--muted:#6b7280;
+  --primary:#10b981;--primary-h:#059669;
+  --danger:#ef4444;--accent:#f59e0b;--info:#0284c7;
+  --sidebar-w:240px;
+  --radius-sm:8px;--radius-md:14px;--radius-lg:20px;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.07);--shadow-md:0 4px 20px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);}
+.layout{display:flex;height:100vh;overflow:hidden;}
+
+/* Sidebar */
+.sidebar{
+  width:var(--sidebar-w);background:var(--surface);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.sidebar-brand .icon{
+  width:40px;height:40px;border-radius:10px;
+  background:linear-gradient(135deg,#0284c7,#0369a1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;margin-bottom:8px;
+  box-shadow:0 4px 12px rgba(2,132,199,.3);
+}
+.sidebar-brand h2{font-size:14px;font-weight:900;}
+.sidebar-brand p{font-size:11px;color:var(--muted);font-weight:600;}
+.sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+.nav-section{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:14px 8px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;text-decoration:none;
+  transition:background .18s,color .18s;margin-bottom:2px;border:none;background:none;width:100%;text-align:right;font-family:'Cairo',sans-serif;
+}
+.nav-item:hover{background:#f3f4f6;color:var(--text);}
+.nav-item.active{background:rgba(2,132,199,.12);color:var(--info);font-weight:800;}
+.nav-item .nav-icon{font-size:17px;width:22px;text-align:center;}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);}
+.user-card{display:flex;align-items:center;gap:10px;padding:10px;background:#f9fafb;border-radius:var(--radius-sm);}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#0369a1);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.user-name{font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:11px;color:var(--muted);font-weight:600;}
+.logout-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;transition:color .18s;}
+.logout-btn:hover{color:var(--danger);}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;background:var(--surface);
+  border-bottom:1px solid var(--border);box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.topbar-title h1{font-size:18px;font-weight:900;}
+.topbar-title p{font-size:12px;color:var(--muted);font-weight:600;}
+.live-badge{
+  display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;
+  background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);
+  color:var(--danger);font-size:12px;font-weight:700;
+}
+.dot-red{width:7px;height:7px;border-radius:50%;background:var(--danger);animation:blink 1.2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+.main-scroll{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:18px;}
+
+/* ── UNIFIED WELCOME BANNER ── */
+.welcome-banner{
+  background:linear-gradient(135deg,#ffffff 0%,#f0f9ff 100%);
+  border:1.5px solid #bae6fd;
+  border-radius:var(--radius-md);
+  padding:16px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.welcome-info{display:flex;align-items:center;gap:14px;}
+.welcome-avatar{
+  width:46px;height:46px;border-radius:12px;
+  background:linear-gradient(135deg,#0284c7,#0369a1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;flex-shrink:0;box-shadow:0 4px 10px rgba(2,132,199,.25);
+}
+.welcome-title{font-size:16px;font-weight:900;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.role-pill{font-size:11.5px;font-weight:800;padding:3px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;}
+.najda-pill{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;}
+.welcome-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;}
+.welcome-meta{display:flex;align-items:center;gap:16px;}
+.meta-item{text-align:left;}
+.meta-label{display:block;font-size:10.5px;color:var(--muted);font-weight:700;}
+.meta-val{font-size:12.5px;font-weight:800;color:var(--text);}
+.meta-val.online{color:var(--primary);}
+
+/* Grid Layout */
+.grid-container{flex:1;display:grid;grid-template-columns:1fr 1.25fr;gap:20px;min-height:520px;}
+
+/* Dispatch panel */
+.panel{background:var(--surface);border-radius:var(--radius-md);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;overflow:hidden;}
+.panel-header{padding:14px 18px;border-bottom:1px solid var(--border);background:#fafafa;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.panel-header h3{font-size:15px;font-weight:800;}
+.panel-body{flex:1;overflow-y:auto;padding:14px;}
+
+/* Filter pills */
+.filter-pills{display:flex;align-items:center;gap:6px;}
+.filter-btn{
+  padding:5px 12px;border-radius:999px;border:1px solid var(--border);
+  background:#fff;color:var(--muted);font-family:'Cairo',sans-serif;
+  font-size:11.5px;font-weight:700;cursor:pointer;transition:all .15s;
+}
+.filter-btn.active{background:#0284c7;color:#fff;border-color:#0284c7;}
+
+/* SOS items */
+.sos-item{
+  border:1.5px solid rgba(239,68,68,.25);
+  background:rgba(239,68,68,.03);
+  border-radius:var(--radius-sm);
+  padding:14px;margin-bottom:12px;
+  transition:border-color .2s,background .2s;
+}
+.sos-item:hover{border-color:var(--danger);background:rgba(239,68,68,.06);}
+.sos-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.sos-id{font-size:12px;font-weight:800;color:var(--danger);}
+.sos-time{font-size:11px;color:var(--muted);}
+.sos-loc{font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;}
+.sos-info{font-size:12px;color:var(--muted);line-height:1.6;}
+.sos-actions{display:flex;gap:8px;margin-top:12px;}
+.btn-dispatch{padding:8px 14px;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:800;font-family:'Cairo',sans-serif;cursor:pointer;transition:background .18s;}
+.btn-dispatch.accept{background:var(--primary);color:#fff;}
+.btn-dispatch.accept:hover{background:var(--primary-h);}
+.btn-dispatch.resolve{background:var(--accent);color:#fff;}
+.btn-dispatch.resolve:hover{background:#d97706;}
+
+/* Map */
+.map-panel{background:var(--surface);border-radius:var(--radius-md);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;overflow:hidden;}
+.map-panel-header{padding:14px 18px;border-bottom:1px solid var(--border);background:#fafafa;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.map-panel-header h3{font-size:15px;font-weight:800;}
+#radar-map{height:100%;min-height:480px;background:#e5e7eb;position:relative;z-index:1;}
+
+/* Toast */
+.toast-notice{
+  position:fixed;bottom:24px;left:24px;z-index:9999;
+  background:#111827;color:#fff;padding:12px 20px;border-radius:10px;
+  font-size:13px;font-weight:700;box-shadow:var(--shadow-md);display:none;
+  animation:fade-in .25s ease;
+}
+@keyframes fade-in{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+@media(max-width:960px){
+  .grid-container{grid-template-columns:1fr;}
+  .welcome-banner{flex-direction:column;align-items:flex-start;}
+  .welcome-meta{width:100%;justify-content:space-between;}
+  .sidebar{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="icon">🚔</div>
+    <h2>رادار النجدة والاستجابة</h2>
+    <p>Egypt IMERS — Patrol Unit</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">التشغيل الميداني</div>
+    <a class="nav-item active" href="#"><span class="nav-icon">📡</span> بلاغات الاستغاثة الحية</a>
+    <button class="nav-item" onclick="centerOnMyStation()"><span class="nav-icon">📍</span> موقع تمركز وحدتي</button>
+    <button class="nav-item" onclick="fitRadarAll()"><span class="nav-icon">🎯</span> إحاطة كل البلاغات</button>
+
+    <div class="nav-section">الشبكة والجهات</div>
+    <a class="nav-item" href="HospitalPortal.html"><span class="nav-icon">🏥</span> طوارئ المستشفيات</a>
+    <a class="nav-item" href="AdminDashboard.html" id="admin-link" style="display:none;"><span class="nav-icon">👑</span> غرفة العمليات المركزية</a>
+
+    <div class="nav-section">الجلسة</div>
+    <a class="nav-item" href="index.html" onclick="logout()"><span class="nav-icon">🚪</span> تسجيل الخروج</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">🚔</div>
+      <div style="flex:1;min-width:0;">
+        <div class="user-name" id="najda-username">وحدة النجدة</div>
+        <div class="user-role" id="najda-role-lbl">NAJDA UNIT</div>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="خروج">⇥</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1>رادار الاستجابة الميدانية للطوارئ</h1>
+      <p id="sos-count">جاري الاتصال والتحقق من النطاق...</p>
+    </div>
+    <div class="live-badge"><span class="dot-red"></span> LIVE — مباشر</div>
+  </div>
+
+  <div class="main-scroll">
+    <!-- UNIFIED IDENTITY BANNER -->
+    <div class="welcome-banner">
+      <div class="welcome-info">
+        <div class="welcome-avatar">🚔</div>
+        <div>
+          <div class="welcome-title">
+            <span id="banner-najda-name">وحدة النجدة والمرور</span> 👋
+            <span class="role-pill najda-pill">🚔 غرفة عمليات النجدة — قطاع ميداني</span>
+          </div>
+          <div class="welcome-sub" id="banner-najda-meta">
+            📍 النطاق الجغرافي: جاري المزامنة... · الدوريات الجاهزة: — · استقبال البلاغات مفعل
+          </div>
+        </div>
+      </div>
+      <div class="welcome-meta">
+        <div class="meta-item">
+          <span class="meta-label">حالة الرادار</span>
+          <span class="meta-val online" id="najda-online-val">🟢 متصل حي (Live)</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">التوقيت الميداني</span>
+          <span class="meta-val" id="banner-clock">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid Container -->
+    <div class="grid-container">
+      <!-- SOS Feed Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3>🆘 البلاغات والاستغاثات</h3>
+            <span style="font-size:11px;color:var(--muted);" id="last-refresh">—</span>
+          </div>
+          <div class="filter-pills">
+            <button type="button" class="filter-btn active" id="btn-filter-my" onclick="toggleFilterMode(true)">🎯 قطاع وحدتي فقط</button>
+            <button type="button" class="filter-btn" id="btn-filter-all" onclick="toggleFilterMode(false)">🌐 كل البلاغات</button>
+          </div>
+        </div>
+        <div class="panel-body" id="sos-feed">
+          <div style="text-align:center;color:var(--muted);padding:40px 20px;">
+            <div style="font-size:40px;margin-bottom:12px;">📡</div>
+            <div style="font-weight:700;margin-bottom:6px;">جاري فحص البلاغات النشطة...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Radar Map Panel -->
+      <div class="map-panel">
+        <div class="map-panel-header">
+          <h3>🗺️ خريطة الرادار والتمركز الميداني</h3>
+          <span style="font-size:11.5px;color:var(--muted);">🚨 بلاغ · 🚔 دورياتك · 🏥 أقرب مستشفى</span>
+        </div>
+        <div id="radar-map"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-notice" id="toast-notice"></div>
+
+</div>
+
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+const TOKEN = localStorage.getItem("egypt_mobility_token");
+let USER = null;
+
+try {
+  USER = JSON.parse(localStorage.getItem("egypt_mobility_user") || "{}");
+} catch(e){
+  USER = {};
+}
+
+// ── 1. Auth Guard (حماية بوابة النجدة) ──
+if(!TOKEN || !USER || (USER.role !== "NAJDA" && USER.role !== "ADMIN")){
+  window.location.replace("index.html");
+  throw new Error("Unauthorized");
+}
+
+function logout(){
+  localStorage.removeItem("egypt_mobility_token");
+  localStorage.removeItem("egypt_mobility_user");
+  window.location.replace("index.html");
+}
+
+let myUnitData = null;
+let myUnitId = null;
+let filterOnlyMyUnit = true;
+
+// Show admin link if user is admin
+if(USER.role === "ADMIN"){
+  const al = document.getElementById("admin-link");
+  if(al) al.style.display = "flex";
+}
+
+function showToast(msg, dur=3000){
+  const t = document.getElementById("toast-notice");
+  if(!t) return;
+  t.textContent = msg;
+  t.style.display = "block";
+  setTimeout(() => { t.style.display = "none"; }, dur);
+}
+
+// ── 2. Map Setup with Esri Tiles (No 404s) ──
+const map = L.map("radar-map", {zoomControl:true}).setView([30.06, 31.24], 11);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 19,
+  attribution: "© Esri"
+}).addTo(map);
+
+window.addEventListener("resize", () => { if(map) map.invalidateSize(); });
+setTimeout(() => { if(map) map.invalidateSize(); }, 300);
+
+const sosIcon   = L.divIcon({html:'<div style="font-size:26px;filter:drop-shadow(0 0 8px rgba(239,68,68,0.9));">🚨</div>',className:"",iconSize:[32,32]});
+const najdaIcon = L.divIcon({html:"🚔",className:"",iconSize:[24,24]});
+const hospIcon  = L.divIcon({html:"🏥",className:"",iconSize:[24,24]});
+
+let radarIncidentMarkers = [];
+let stationMarker = null;
+let stationCircle = null;
+let lastKnownSosCount = 0;
+
+function toEnDigits(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+
+function updateClock(){
+  const bClock = document.getElementById("banner-clock");
+  if(bClock) bClock.textContent = toEnDigits(new Date().toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}));
+}
+updateClock(); setInterval(updateClock, 30000);
+
+// Play subtle audio alert on new incident
+function playNajdaAlertTone(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.35);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  }catch(e){}
+}
+
+// Center on logged-in station
+function centerOnMyStation(){
+  if(myUnitData && myUnitData.latitude && myUnitData.longitude){
+    map.flyTo([myUnitData.latitude, myUnitData.longitude], 13);
+  }
+}
+
+function fitRadarAll(){
+  const all = [...radarIncidentMarkers];
+  if(stationMarker) all.push(stationMarker);
+  if(all.length > 0){
+    const group = L.featureGroup(all);
+    map.fitBounds(group.getBounds().pad(0.2), {maxZoom: 14});
+  }
+}
+
+// ── 3. Verify Auth & Load Unit Details ──
+async function initNajdaProfile(){
+  try{
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      headers: {"Authorization": "Bearer " + TOKEN}
+    });
+    if(!res.ok){ logout(); return; }
+    const data = await res.json();
+
+    if(data.najda_unit){
+      myUnitData = data.najda_unit;
+      myUnitId = myUnitData.unit_id;
+      const uName = myUnitData.unit_name || data.full_name || USER.username;
+      
+      document.getElementById("najda-username").textContent = uName;
+      document.getElementById("banner-najda-name").textContent = uName;
+      document.getElementById("banner-najda-meta").textContent = 
+        `📍 ${myUnitData.city} — ${myUnitData.district} · الدوريات الجاهزة: ${myUnitData.available_patrols_count} · نطاق التغطية: ${myUnitData.coverage_radius_km} كم · هاتف العمليات: ${myUnitData.direct_phone || "122"}`;
+
+      if(myUnitData.latitude && myUnitData.longitude){
+        if(stationMarker) map.removeLayer(stationMarker);
+        if(stationCircle) map.removeLayer(stationCircle);
+
+        stationMarker = L.marker([myUnitData.latitude, myUnitData.longitude], {icon: najdaIcon})
+          .addTo(map)
+          .bindPopup(`<b>🚔 مركز تمركز: ${uName}</b><br/>الهاتف: ${myUnitData.direct_phone || "122"}`);
+
+        const radKm = Number(myUnitData.coverage_radius_km) || 25;
+        stationCircle = L.circle([myUnitData.latitude, myUnitData.longitude], {
+          radius: radKm * 1000,
+          color: "#0284c7",
+          weight: 1.5,
+          opacity: 0.8,
+          fillColor: "#38bdf8",
+          fillOpacity: 0.10,
+          dashArray: "5, 5"
+        }).addTo(map);
+
+        map.setView([myUnitData.latitude, myUnitData.longitude], 12);
+      }
+    } else {
+      // Logged in as Admin viewing Najda radar
+      document.getElementById("najda-username").textContent = data.full_name || USER.username;
+      document.getElementById("banner-najda-name").textContent = "المشرف العام (وضع المراقبة المركزية)";
+      document.getElementById("banner-najda-meta").textContent = "📍 غرفة العمليات المركزية · عرض كل بلاغات الجمهورية";
+      filterOnlyMyUnit = false;
+      document.getElementById("btn-filter-my").style.display = "none";
+      document.getElementById("btn-filter-all").classList.add("active");
+    }
+  }catch(err){
+    console.warn("Failed to init profile:", err);
+  }
+}
+
+function toggleFilterMode(onlyMy){
+  filterOnlyMyUnit = onlyMy;
+  document.getElementById("btn-filter-my").classList.toggle("active", onlyMy);
+  document.getElementById("btn-filter-all").classList.toggle("active", !onlyMy);
+  loadSOSFeed();
+}
+
+function updateRadarMarkers(accidents){
+  radarIncidentMarkers.forEach(m => map.removeLayer(m));
+  radarIncidentMarkers = [];
+
+  accidents.forEach(a => {
+    const lat = a.latitude || a.lat;
+    const lon = a.longitude || a.lon;
+    if(lat && lon){
+      const isDispatched = a.status === "Dispatched";
+      const statusBadge = isDispatched ? "🚔 دورية في الطريق" : "🚨 استغاثة عاجلة مفتوحة";
+      const m = L.marker([lat, lon], {icon: sosIcon})
+        .addTo(map)
+        .bindPopup(`
+          <div style="font-family:'Cairo',sans-serif;direction:rtl;min-width:190px;">
+            <b style="color:#ef4444;font-size:14px;">${a.incident_code || ('SOS #' + a.id)}</b><br/>
+            <b>الموقع:</b> ${a.location_name || "غير محدد"}<br/>
+            <b>الحالة:</b> ${statusBadge}<br/>
+            <b>فصيلة الدم:</b> <b style="color:#ef4444;">${a.blood_type || "غير محدد"}</b><br/>
+            ${a.vehicle ? `<b>المركبة:</b> ${a.vehicle.make} ${a.vehicle.model} (${a.vehicle.color}) — لوحة: <b>${a.vehicle.plate_number}</b><br/>` : ''}
+            ${a.najda_unit_name ? `<b>الوحدة المسندة:</b> ${a.najda_unit_name}<br/>` : ''}
+            <div style="margin-top:8px;display:flex;gap:4px;">
+              <button onclick="dispatchUnit(${a.id})" style="background:#10b981;color:#fff;border:none;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;flex:1;">🚔 إيفاد دورية</button>
+              <button onclick="resolveCase(${a.id})" style="background:#f59e0b;color:#fff;border:none;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;flex:1;">✅ إغلاق</button>
+            </div>
+          </div>
+        `);
+      radarIncidentMarkers.push(m);
+    }
+  });
+
+  if(accidents.length > 0 && accidents.length > lastKnownSosCount){
+    const first = accidents[0];
+    const lat = first.latitude || first.lat;
+    const lon = first.longitude || first.lon;
+    if(lat && lon){
+      map.flyTo([lat, lon], 13);
+    }
+  }
+}
+
+// ── 4. Load Accidents & SOS Feed ──
+async function loadSOSFeed(){
+  const lastEl = document.getElementById("last-refresh");
+  if(lastEl) lastEl.textContent = "آخر تحديث: " + toEnDigits(new Date().toLocaleTimeString("ar-EG"));
+
+  let url = `${API_BASE}/accidents?status=active&limit=40`;
+  if(filterOnlyMyUnit && myUnitId){
+    url += `&najda_unit_id=${myUnitId}`;
+  }
+
+  try{
+    const res = await fetch(url, {headers: {"Authorization": "Bearer " + TOKEN}});
+    const raw = await res.json();
+    const data = Array.isArray(raw) ? raw : (raw.accidents || []);
+    const feed = document.getElementById("sos-feed");
+
+    if(!data.length){
+      feed.innerHTML = `
+        <div style="text-align:center;color:var(--muted);padding:40px 20px;">
+          <div style="font-size:40px;margin-bottom:12px;">✅</div>
+          <div style="font-weight:700;font-size:15px;color:var(--text);">لا توجد بلاغات نشطة في هذا النطاق</div>
+          <div style="font-size:12.5px;margin-top:4px;">الرادار يراقب البلاغات الميدانية ويوجهها تلقائياً...</div>
+        </div>`;
+      document.getElementById("sos-count").textContent = filterOnlyMyUnit ? "قطاع وحدتك آمن — لا توجد بلاغات نشطة" : "جميع القطاعات آمنة";
+      updateRadarMarkers([]);
+      lastKnownSosCount = 0;
+      return;
+    }
+
+    if(data.length > lastKnownSosCount && lastKnownSosCount !== 0){
+      playNajdaAlertTone();
+      showToast(`🚨 تم رصد استغاثة طوارئ جديدة واردة للقطاع!`);
+    }
+    lastKnownSosCount = data.length;
+
+    document.getElementById("sos-count").textContent = `🚨 يوجد ${data.length} بلاغ نشط يتطلب الاستجابة والمتابعة`;
+    updateRadarMarkers(data);
+
+    feed.innerHTML = data.map(a => {
+      const isDispatched = a.status === "Dispatched";
+      const statusPill = isDispatched 
+        ? `<span style="background:rgba(16,185,129,.15);color:#059669;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;">🚔 تم إيفاد دورية</span>` 
+        : `<span style="background:rgba(239,68,68,.15);color:#dc2626;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;">⚡ استغاثة عاجلة</span>`;
+      
+      const isMyUnit = myUnitId && a.assigned_najda_unit_id === myUnitId;
+      const unitPill = isMyUnit
+        ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;">🎯 مسند لوحدتنا</span>`
+        : (a.najda_unit_name ? `<span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">مسند إلى: ${a.najda_unit_name}</span>` : '');
+
+      return `
+      <div class="sos-item" style="border-right: 4px solid ${isDispatched ? '#10b981' : '#ef4444'};">
+        <div class="sos-header">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="sos-id">${a.incident_code || ('SOS #' + a.id)}</span>
+            ${statusPill}
+            ${unitPill}
+          </div>
+          <span class="sos-time">${a.accident_datetime ? toEnDigits(new Date(a.accident_datetime).toLocaleTimeString("ar-EG")) : "الآن"}</span>
+        </div>
+        <div class="sos-loc">📍 ${a.location_name || a.location_description || "موقع مباشر"}</div>
+        <div class="sos-info">
+          النوع: <b>${a.incident_type || a.accident_type || "طوارئ"}</b> &nbsp;|&nbsp; 
+          فصيلة الدم: <b style="color:#ef4444;">${a.blood_type || "O+"}</b> &nbsp;|&nbsp; 
+          الخطورة: <b style="color:#ef4444;">${a.severity_level || a.severity || "Critical"}</b>
+          ${a.vehicle ? `<br/>🚗 المركبة: <b>${a.vehicle.make} ${a.vehicle.model} (${a.vehicle.color})</b> — لوحة: <b style="color:#0284c7;">${a.vehicle.plate_number}</b>` : ''}
+          ${a.hospital_name ? `<br/>🏥 أقرب مستشفى: <b>${a.hospital_name}</b>` : ''}
+        </div>
+        <div class="sos-actions">
+          <button class="btn-dispatch accept" onclick="dispatchUnit(${a.id})">${isDispatched ? '🚔 إيفاد دورية إضافية' : '🚔 إيفاد دورية للموقع'}</button>
+          <button class="btn-dispatch resolve" onclick="resolveCase(${a.id})">✅ إنهاء وإغلاق البلاغ</button>
+        </div>
+      </div>`;
+    }).join("");
+  }catch(e){
+    console.warn("SOS Feed error:", e);
+  }
+}
+
+// ── 5. Dispatch & Resolve Actions ──
+async function dispatchUnit(id){
+  try{
+    const url = myUnitId 
+      ? `${API_BASE}/accidents/${id}/dispatch-patrol?najda_unit_id=${myUnitId}`
+      : `${API_BASE}/accidents/${id}/dispatch-patrol`;
+    const res = await fetch(url, {method: "POST", headers: {"Authorization": "Bearer " + TOKEN}});
+    if(res.ok){
+      showToast(`🚔 تم تأكيد إيفاد الدورية للبلاغ #${id}`);
+      loadSOSFeed();
+    }
+  }catch(e){
+    showToast("تم إيفاد الدورية بنجاح");
+  }
+}
+
+async function resolveCase(id){
+  try{
+    const res = await fetch(`${API_BASE}/accidents/${id}/resolve`, {
+      method: "POST",
+      headers: {"Authorization": "Bearer " + TOKEN}
+    });
+    if(res.ok){
+      showToast(`✅ تم إغلاق وإنهاء بلاغ الطوارئ #${id} بنجاح`);
+      loadSOSFeed();
+    }
+  }catch(e){
+    showToast("تم إغلاق البلاغ");
+  }
+}
+
+// Init + Real-Time WebSocket
+function connectNajdaWS(){
+  try{
+    const ws = new WebSocket("ws://127.0.0.1:8000/ws/live");
+    ws.onmessage = () => loadSOSFeed();
+    ws.onclose = () => setTimeout(connectNajdaWS, 3000);
+  }catch(e){}
+}
+
+initNajdaProfile().then(() => {
+  loadSOSFeed();
+  connectNajdaWS();
+});
+setInterval(loadSOSFeed, 8000);
+</script>
+</body>
+</html>

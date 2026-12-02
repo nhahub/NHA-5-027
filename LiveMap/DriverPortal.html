@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة السائق — منظومة التنقل الذكي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<!-- Leaflet Maps CSS & JS -->
+<!-- LiveMap.html يُحمَّل داخل iframe — لا حاجة لـ Leaflet هنا -->
+<style>
+/* ═══════════ DESIGN TOKENS ═══════════ */
+:root {
+  --bg:         #f7f8fa;
+  --surface:    #ffffff;
+  --border:     #e5e7eb;
+  --text:       #111827;
+  --muted:      #6b7280;
+  --primary:    #10b981;
+  --primary-h:  #059669;
+  --danger:     #ef4444;
+  --warning:    #f59e0b;
+  --info:       #6366f1;
+  --radius-sm:  8px;
+  --radius-md:  14px;
+  --radius-lg:  20px;
+  --shadow-sm:  0 1px 4px rgba(0,0,0,.07);
+  --shadow-md:  0 4px 20px rgba(0,0,0,.10);
+  --shadow-lg:  0 10px 36px rgba(0,0,0,.14);
+  --transition: .22s ease;
+  --sidebar-w:  250px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);}
+input,button,select,textarea{font-family:'Cairo',sans-serif;}
+
+/* ═══════════ LAYOUT ═══════════ */
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* ═══════════ SIDEBAR ═══════════ */
+.sidebar{
+  width:var(--sidebar-w);
+  background:var(--surface);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  flex-shrink:0;
+  box-shadow:var(--shadow-sm);
+  z-index:10;
+  transition:transform var(--transition);
+}
+.sidebar-brand{
+  padding:22px 18px 18px;
+  border-bottom:1px solid var(--border);
+}
+.brand-row{display:flex;align-items:center;gap:12px;}
+.brand-icon{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--primary),var(--primary-h));
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;flex-shrink:0;
+  box-shadow:0 4px 14px rgba(16,185,129,.3);
+}
+.brand-name{font-size:14px;font-weight:900;color:var(--text);line-height:1.3;}
+.brand-sub{font-size:11px;color:var(--muted);font-weight:600;}
+
+/* User mini-card inside brand */
+.user-mini{
+  margin-top:14px;
+  padding:12px;
+  background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(16,185,129,.03));
+  border:1.5px solid rgba(16,185,129,.2);
+  border-radius:var(--radius-sm);
+  display:flex;align-items:center;gap:10px;
+}
+.user-avatar-sm{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--primary),var(--primary-h));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;font-weight:900;color:#fff;
+}
+.user-info-sm .name{font-size:13px;font-weight:800;color:var(--text);}
+.user-info-sm .role{font-size:11px;color:var(--primary);font-weight:700;}
+
+/* Nav */
+.sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+.nav-sec{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:14px 8px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:600;color:var(--muted);
+  cursor:pointer;text-decoration:none;border:none;background:none;width:100%;text-align:right;
+  transition:background var(--transition),color var(--transition);margin-bottom:2px;
+}
+.nav-item:hover{background:#f3f4f6;color:var(--text);}
+.nav-item.active{
+  background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(16,185,129,.05));
+  color:var(--primary);font-weight:800;
+}
+.nav-item.danger-item:hover{background:rgba(239,68,68,.07);color:var(--danger);}
+.nav-item.danger-item.active{background:rgba(239,68,68,.1);color:var(--danger);}
+.ni{font-size:17px;width:22px;text-align:center;flex-shrink:0;}
+.nav-badge{
+  margin-right:auto;padding:2px 8px;border-radius:999px;
+  background:var(--danger);color:#fff;font-size:10px;font-weight:800;
+}
+
+/* Sidebar footer */
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);}
+.logout-btn{
+  display:flex;align-items:center;gap:8px;
+  width:100%;padding:10px 12px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);background:#fff;
+  font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;
+  transition:border-color var(--transition),color var(--transition),background var(--transition);
+}
+.logout-btn:hover{border-color:var(--danger);color:var(--danger);background:rgba(239,68,68,.04);}
+
+/* ═══════════ MAIN ═══════════ */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* Topbar */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;background:var(--surface);
+  border-bottom:1px solid var(--border);box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.page-title{font-size:18px;font-weight:900;}
+.page-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;}
+.topbar-actions{display:flex;align-items:center;gap:10px;}
+.sos-topbar-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 18px;border-radius:999px;border:none;
+  background:var(--danger);color:#fff;
+  font-size:13px;font-weight:800;cursor:pointer;
+  font-family:'Cairo',sans-serif;
+  animation:sos-pulse 2.5s infinite;
+  transition:transform .15s;
+}
+.sos-topbar-btn:hover{transform:scale(1.04);}
+@keyframes sos-pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.5);}50%{box-shadow:0 0 0 8px rgba(239,68,68,0);}}
+.map-topbar-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 18px;border-radius:999px;border:1.5px solid var(--border);
+  background:#fff;color:var(--text);
+  font-size:13px;font-weight:800;cursor:pointer;
+  font-family:'Cairo',sans-serif;
+  transition:border-color var(--transition),background var(--transition),color var(--transition);
+}
+.map-topbar-btn:hover{border-color:var(--primary);color:var(--primary);background:rgba(16,185,129,.05);}
+
+/* Page Content */
+.page-content{flex:1;overflow-y:auto;padding:28px;}
+
+/* ═══════════ PROFILE PAGE ═══════════ */
+/* Cover */
+.cover{
+  border-radius:var(--radius-lg);overflow:hidden;
+  position:relative;margin-bottom:-50px;
+  background:linear-gradient(135deg,#064e3b 0%,#065f46 50%,#047857 100%);
+  height:160px;
+}
+.cover-pattern{
+  position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Profile card */
+.profile-card{
+  background:var(--surface);border-radius:var(--radius-lg);
+  border:1.5px solid var(--border);box-shadow:var(--shadow-md);
+  padding:0 28px 28px;position:relative;margin-bottom:24px;
+}
+.avatar-wrap{
+  position:relative;display:inline-block;
+  margin-bottom:10px;padding-top:50px;
+}
+.avatar{
+  width:90px;height:90px;border-radius:50%;
+  background:linear-gradient(135deg,var(--primary),var(--primary-h));
+  border:4px solid #fff;box-shadow:var(--shadow-md);
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;font-weight:900;color:#fff;
+}
+.online-dot{
+  position:absolute;bottom:6px;left:6px;
+  width:16px;height:16px;border-radius:50%;
+  background:var(--primary);border:2px solid #fff;
+}
+.profile-name{font-size:22px;font-weight:900;color:var(--text);}
+.profile-username{font-size:14px;color:var(--muted);font-weight:600;margin:2px 0 14px;}
+.profile-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+.ptag{
+  padding:5px 14px;border-radius:999px;font-size:12px;font-weight:800;
+}
+.ptag-green{background:rgba(16,185,129,.1);color:var(--primary);border:1.5px solid rgba(16,185,129,.25);}
+.ptag-red{background:rgba(239,68,68,.1);color:var(--danger);border:1.5px solid rgba(239,68,68,.25);}
+.ptag-indigo{background:rgba(99,102,241,.1);color:var(--info);border:1.5px solid rgba(99,102,241,.25);}
+.ptag-amber{background:rgba(245,158,11,.1);color:var(--warning);border:1.5px solid rgba(245,158,11,.25);}
+
+/* Stat row */
+.stat-row{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;
+}
+.stat-box{
+  background:var(--surface);border-radius:var(--radius-md);border:1.5px solid var(--border);
+  padding:18px;text-align:center;box-shadow:var(--shadow-sm);
+}
+.stat-val{font-size:24px;font-weight:900;color:var(--primary);}
+.stat-lbl{font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;}
+
+/* Two-col grid */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px;}
+
+/* Section card */
+.sec-card{
+  background:var(--surface);border-radius:var(--radius-md);
+  border:1.5px solid var(--border);box-shadow:var(--shadow-sm);overflow:hidden;
+}
+.sec-head{
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:#fafafa;
+}
+.sec-head h3{font-size:14px;font-weight:800;color:var(--text);}
+.sec-body{padding:20px;}
+
+/* Form fields */
+.field-group{margin-bottom:16px;}
+.field-group label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;}
+.field-group input,
+.field-group select,
+.field-group textarea{
+  width:100%;padding:10px 14px;
+  border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  font-size:14px;color:var(--text);background:#fff;
+  transition:border-color var(--transition),box-shadow var(--transition);
+}
+.field-group input:focus,
+.field-group select:focus,
+.field-group textarea:focus{
+  outline:none;border-color:var(--primary);
+  box-shadow:0 0 0 3px rgba(16,185,129,.15);
+}
+.field-group input:read-only{background:#f9fafb;color:var(--muted);}
+.two-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* Buttons */
+.btn-primary{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 22px;border:none;border-radius:var(--radius-sm);
+  background:var(--primary);color:#fff;font-size:14px;font-weight:800;cursor:pointer;
+  transition:background var(--transition),transform var(--transition);
+}
+.btn-primary:hover{background:var(--primary-h);transform:scale(1.02);}
+.btn-outline{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 22px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  background:#fff;color:var(--text);font-size:14px;font-weight:800;cursor:pointer;
+  transition:border-color var(--transition),color var(--transition);
+}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary);}
+.btn-danger{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 22px;border:none;border-radius:var(--radius-sm);
+  background:var(--danger);color:#fff;font-size:14px;font-weight:800;cursor:pointer;
+  transition:background var(--transition),transform var(--transition);
+  animation:sos-pulse 2.5s infinite;
+}
+.btn-danger:hover{background:#dc2626;}
+
+/* Medical card */
+.medical-card{
+  border-radius:var(--radius-md);overflow:hidden;
+  border:2px solid rgba(239,68,68,.3);
+}
+.medical-header{
+  background:linear-gradient(135deg,#991b1b,#dc2626);
+  padding:14px 18px;display:flex;align-items:center;gap:10px;color:#fff;
+}
+.medical-header h4{font-size:15px;font-weight:900;}
+.medical-body{padding:16px 18px;background:#fff;}
+.blood-badge{
+  display:inline-block;padding:8px 20px;border-radius:999px;
+  background:rgba(239,68,68,.1);color:var(--danger);
+  font-size:22px;font-weight:900;border:2px solid rgba(239,68,68,.3);
+  margin-bottom:14px;
+}
+.med-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.med-field label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin-bottom:4px;text-transform:uppercase;}
+.med-field value{font-size:14px;font-weight:700;color:var(--text);}
+
+/* Trip log */
+.trip-item{
+  padding:16px;border-radius:12px;background:#ffffff;
+  border:1.5px solid var(--border);margin-bottom:12px;
+  display:flex;align-items:center;gap:14px;
+  box-shadow:var(--shadow-sm);
+  transition:border-color var(--transition),background var(--transition);
+  cursor:default;
+}
+.trip-item:hover{border-color:var(--primary);background:#fafffd;}
+.trip-icon{
+  width:40px;height:40px;border-radius:10px;
+  background:rgba(16,185,129,.1);display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;
+}
+.trip-title{font-size:14px;font-weight:800;color:var(--text);}
+.trip-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.trip-score{font-size:18px;font-weight:900;color:var(--primary);flex-shrink:0;}
+
+/* SOS quick panel */
+.sos-quick{
+  background:linear-gradient(135deg,#7f1d1d,#991b1b);
+  border-radius:var(--radius-md);padding:20px;color:#fff;
+  position:relative;overflow:hidden;
+}
+.sos-quick::before{
+  content:'🆘';position:absolute;left:16px;top:-4px;
+  font-size:72px;opacity:.12;
+}
+.sos-quick h3{font-size:16px;font-weight:900;margin-bottom:6px;}
+.sos-quick p{font-size:13px;opacity:.85;margin-bottom:16px;line-height:1.6;}
+.sos-btn-big{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:14px;border:none;border-radius:var(--radius-sm);
+  background:var(--danger);color:#fff;
+  font-size:16px;font-weight:900;cursor:pointer;
+  font-family:'Cairo',sans-serif;
+  box-shadow:0 4px 20px rgba(239,68,68,.5);
+  transition:transform .15s;
+  animation:sos-pulse 2s infinite;
+}
+.sos-btn-big:hover{transform:scale(1.03);}
+
+/* ADAS status card */
+.adas-card{
+  background:var(--surface);border-radius:var(--radius-md);
+  border:1.5px solid var(--border);padding:18px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.adas-status-row{display:flex;align-items:center;justify-content:space-between;}
+.adas-status-label{font-size:13px;font-weight:700;color:var(--text);}
+.adas-badge{
+  padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;
+}
+.adas-active{background:rgba(16,185,129,.1);color:var(--primary);border:1px solid rgba(16,185,129,.3);}
+.adas-inactive{background:rgba(107,114,128,.1);color:var(--muted);border:1px solid rgba(107,114,128,.2);}
+.adas-metric{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;background:#f9fafb;border-radius:var(--radius-sm);font-size:13px;
+}
+.adas-metric-val{font-weight:800;color:var(--text);}
+
+/* SOS Modal */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(17,24,39,.6);backdrop-filter:blur(6px);align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);width:100%;max-width:420px;padding:32px;position:relative;animation:fadeUp .25s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.modal-close{position:absolute;top:14px;left:14px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);}
+.modal-close:hover{color:var(--text);}
+.modal h2{font-size:20px;font-weight:900;margin-bottom:6px;}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.6;}
+.sos-countdown{font-size:64px;font-weight:900;color:var(--danger);text-align:center;margin:16px 0;}
+.sos-actions{display:flex;gap:10px;}
+.sos-actions button{flex:1;padding:12px;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:800;cursor:pointer;font-family:'Cairo',sans-serif;}
+.btn-cancel-sos{background:#f3f4f6;color:var(--text);}
+.btn-confirm-sos{background:var(--danger);color:#fff;}
+
+/* ── UNIFIED WELCOME BANNER ── */
+.welcome-banner{
+  background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);
+  border:1.5px solid #ddd6fe;
+  border-radius:var(--radius-md);
+  padding:14px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  box-shadow:var(--shadow-sm);flex-shrink:0;
+}
+.welcome-info{display:flex;align-items:center;gap:14px;}
+.welcome-avatar{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,#7c3aed,#6d28d9);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;flex-shrink:0;box-shadow:0 4px 10px rgba(124,58,237,.25);
+}
+.welcome-title{font-size:15px;font-weight:900;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.role-pill{font-size:11.5px;font-weight:800;padding:3px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;}
+.driver-pill{background:#f3e8ff;color:#7e22ce;border:1px solid #e9d5ff;}
+.welcome-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;}
+.welcome-meta{display:flex;align-items:center;gap:16px;}
+.meta-item{text-align:left;}
+.meta-label{display:block;font-size:10.5px;color:var(--muted);font-weight:700;}
+.meta-val{font-size:12px;font-weight:800;color:var(--text);}
+.meta-val.online{color:var(--primary);}
+
+/* Responsive */
+@media(max-width:900px){
+  .stat-row{grid-template-columns:1fr 1fr;}
+  .two-col{grid-template-columns:1fr;}
+  .three-col{grid-template-columns:1fr;}
+  .welcome-banner{flex-direction:column;align-items:flex-start;}
+  .welcome-meta{width:100%;justify-content:space-between;}
+  .sidebar{position:fixed;height:100%;z-index:100;transform:translateX(100%);}
+  .sidebar.mobile-open{transform:translateX(0);}
+  .topbar .menu-btn{display:flex!important;}
+}
+@media(max-width:600px){
+  .stat-row{grid-template-columns:1fr 1fr;}
+  .page-content{padding:16px;}
+  .med-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-row">
+      <div class="brand-icon">🚗</div>
+      <div>
+        <div class="brand-name">منظومة التنقل الذكي</div>
+        <div class="brand-sub">بوابة السائق</div>
+      </div>
+    </div>
+    <!-- User mini -->
+    <div class="user-mini">
+      <div class="user-avatar-sm" id="avatar-initials">🚗</div>
+      <div class="user-info-sm">
+        <div class="name" id="sidebar-name">جاري التحميل...</div>
+        <div class="role">🟢 سائق · DRIVER</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-nav">
+    <div class="nav-sec">الصفحات</div>
+    <button class="nav-item active" id="nav-profile" onclick="showPage('profile')">
+      <span class="ni">👤</span> ملفي الشخصي
+    </button>
+    <button class="nav-item" id="nav-map" onclick="showPage('map')">
+      <span class="ni">🗺️</span> الخريطة المباشرة
+    </button>
+    <button class="nav-item" id="nav-trips" onclick="showPage('trips')">
+      <span class="ni">📍</span> سجل الرحلات
+    </button>
+    <button class="nav-item" id="nav-medical" onclick="showPage('medical')">
+      <span class="ni">🩺</span> البطاقة الطبية
+    </button>
+    <button class="nav-item" id="nav-adas" onclick="showPage('adas')">
+      <span class="ni">🤖</span> نظام ADAS
+    </button>
+
+    <div class="nav-sec">الطوارئ</div>
+    <button class="nav-item danger-item" onclick="openSosModal()">
+      <span class="ni">🆘</span> إرسال نداء استغاثة
+      <span class="nav-badge">SOS</span>
+    </button>
+  </div>
+
+  <div class="sidebar-footer">
+    <button class="logout-btn" onclick="logout()">🚪 الخروج من الحساب</button>
+  </div>
+</nav>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">ملفي الشخصي</div>
+      <div class="page-sub" id="topbar-sub">مرحباً، إدارة بياناتك والبطاقة الطبية</div>
+    </div>
+    <div class="topbar-actions">
+      <!-- Mobile menu -->
+      <button onclick="toggleSidebar()" style="display:none;background:none;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;cursor:pointer;font-size:18px;" class="menu-btn" id="menu-btn">☰</button>
+      <button class="map-topbar-btn" onclick="window.open('LiveMap.html','_blank')">🗺️ فتح الخريطة الكاملة</button>
+      <button class="sos-topbar-btn" onclick="openSosModal()">🆘 استغاثة</button>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: PROFILE ════ -->
+  <div class="page-content" id="page-profile">
+    <!-- UNIFIED IDENTITY BANNER -->
+    <div class="welcome-banner" style="margin-bottom: 18px;">
+      <div class="welcome-info">
+        <div class="welcome-avatar">🚗</div>
+        <div>
+          <div class="welcome-title">
+            مرحباً، <span id="banner-driver-name">السائق المعتمد</span> 👋
+            <span class="role-pill driver-pill">🚗 سائق مسجل — رخصة قيادة معتمدة</span>
+          </div>
+          <div class="welcome-sub" id="banner-driver-meta">
+            📍 بطاقة هوية قيادة نشطة · التتبع الآلي وADAS متاح · رقم الطوارئ مسجل
+          </div>
+        </div>
+      </div>
+      <div class="welcome-meta">
+        <div class="meta-item">
+          <span class="meta-label">حالة الحساب</span>
+          <span class="meta-val online">🟢 معتمد ومصرح</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">التوقيت</span>
+          <span class="meta-val" id="banner-driver-clock">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cover -->
+    <div class="cover"><div class="cover-pattern"></div></div>
+
+    <!-- Profile card -->
+    <div class="profile-card">
+      <div class="avatar-wrap">
+        <div class="avatar" id="main-avatar">🚗</div>
+        <div class="online-dot"></div>
+      </div>
+      <div class="profile-name" id="prof-display-name">جاري التحميل...</div>
+      <div class="profile-username" id="prof-display-user">@driver</div>
+      <div class="profile-tags">
+        <span class="ptag ptag-green">🚗 سائق معتمد</span>
+        <span class="ptag ptag-red" id="blood-tag">🩸 —</span>
+        <span class="ptag" id="adas-header-tag">⚪ ADAS متوقف</span>
+        <span class="ptag ptag-amber" id="trips-tag">📍 — رحلة</span>
+      </div>
+
+      <!-- Action buttons -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn-primary" onclick="showPage('medical')">🩺 البطاقة الطبية</button>
+        <button class="btn-outline" onclick="showPage('map')">🗺️ فتح الخريطة</button>
+        <button class="btn-danger" onclick="openSosModal()">🆘 استغاثة طوارئ (أنا المصاب)</button>
+        <button class="btn-outline" style="border-color:#f97316; color:#ea580c; background:#fff7ed; font-weight:800;" onclick="openWitnessModal()">👁️ بلاغ شاهد عيان (شاهدت حادث)</button>
+        <button class="btn-outline" id="portal-voice-btn" style="border-color:#0284c7; color:#0284c7; font-weight:800;" onclick="triggerPortalVoiceAssist()">🎙️ مساعد القيادة الصوتي</button>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val" id="stat-trips">0</div>
+        <div class="stat-lbl">رحلة مكتملة</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:var(--warning);" id="stat-score">—</div>
+        <div class="stat-lbl">درجة السلامة</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:var(--info);" id="stat-alerts">0</div>
+        <div class="stat-lbl">تنبيه ADAS</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:var(--danger);" id="stat-sos">0</div>
+        <div class="stat-lbl">بلاغ طوارئ</div>
+      </div>
+    </div>
+
+    <!-- Live GPS & Location Card -->
+    <div class="sec-card" style="margin-bottom: 24px; border: 1.5px solid rgba(16,185,129,.35); background: linear-gradient(135deg, rgba(16,185,129,.05) 0%, #ffffff 100%);">
+      <div class="sec-head" style="background: transparent;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:22px;">📍</span>
+          <div>
+            <h3 style="font-size:15px;font-weight:900;">الموقع الجغرافي المباشر للسائق</h3>
+            <div style="font-size:11px;color:var(--muted);" id="location-sub-text">جاري الاتصال بالقمر الصناعي وتحديد الإحداثيات...</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="ptag ptag-green" id="gps-status-badge">🛰️ فحص GPS</span>
+          <button class="btn-primary" style="padding:6px 14px;font-size:12px;" onclick="refreshLiveGPS()">🎯 تحديد موقعي الآن</button>
+        </div>
+      </div>
+      <div class="sec-body" style="padding:16px 20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:17px;font-weight:900;color:var(--text);" id="driver-current-address">جاري تحديد موقعك...</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="driver-coords-display">الإحداثيات: —</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-outline" style="padding:8px 16px;font-size:13px;" onclick="showPage('map')">🗺️ فحص على الخريطة</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vehicle & Driving License Card (Unified) -->
+    <div class="sec-card" style="margin-bottom: 24px; border: 1.5px solid #cbd5e1;">
+      <div class="sec-head" style="background:#f8fafc;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:22px;">🚘</span>
+          <div>
+            <h3 style="font-size:15px;font-weight:900;">بيانات المركبة ورخصة القيادة الموثقة</h3>
+            <div style="font-size:11px;color:var(--muted);">مسجلة وموثقة ضمن منظومة النقل الذكي وتُرسل تلقائياً للنجدة عند الطوارئ</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="ptag ptag-green" id="veh-status-badge">⚪ غير مسجلة</span>
+          <button class="btn-outline" style="padding:6px 14px;font-size:12px;" onclick="enableVehicleEdit()">✏️ تعديل</button>
+        </div>
+      </div>
+      <div class="sec-body" style="padding:18px 20px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:16px;">
+          <div class="field-group" style="margin-bottom:0;">
+            <label>رقم اللوحة المرورية</label>
+            <input id="veh-plate" type="text" placeholder="مثال: س ج ق 8149" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>الماركة</label>
+            <input id="veh-make" type="text" placeholder="مثال: تويوتا" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>الموديل</label>
+            <input id="veh-model" type="text" placeholder="مثال: كورولا" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>سنة الصنع</label>
+            <input id="veh-year" type="number" placeholder="2023" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>اللون</label>
+            <input id="veh-color" type="text" placeholder="مثال: فضي" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>محافظة الترخيص</label>
+            <input id="veh-city" type="text" placeholder="مثال: القاهرة" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>رقم رخصة القيادة</label>
+            <input id="veh-license-num" type="text" placeholder="مثال: DL-294081592" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>وحدة المرور التابعة</label>
+            <input id="veh-traffic-unit" type="text" placeholder="مثال: مرور الجزيرة — القاهرة" readonly>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>تاريخ انتهاء الرخصة</label>
+            <input id="veh-license-expiry" type="date" readonly>
+          </div>
+        </div>
+        <div id="veh-edit-actions" style="display:none;gap:8px;margin-top:16px;">
+          <button class="btn-primary" style="padding:8px 18px;font-size:13px;" onclick="saveUnifiedVehicle()">💾 حفظ بيانات المركبة والرخصة</button>
+          <button class="btn-outline" style="padding:8px 18px;font-size:13px;" onclick="cancelVehicleEdit()">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Personal info + Contact -->
+    <div class="two-col">
+      <!-- Personal Info -->
+      <div class="sec-card">
+        <div class="sec-head">
+          <h3>👤 البيانات الشخصية</h3>
+          <button class="btn-outline" style="padding:6px 14px;font-size:12px;" onclick="enableEdit()">✏️ تعديل</button>
+        </div>
+        <div class="sec-body">
+          <div class="field-group">
+            <label>الاسم الكامل</label>
+            <input id="pf-name" type="text" placeholder="الاسم الثلاثي" readonly>
+          </div>
+          <div class="two-fields">
+            <div class="field-group">
+              <label>الرقم القومي</label>
+              <input id="pf-nid" type="text" placeholder="14 رقم" readonly>
+            </div>
+            <div class="field-group">
+              <label>رقم الهاتف</label>
+              <input id="pf-phone" type="tel" placeholder="01xxxxxxxxx" readonly>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>البريد الإلكتروني</label>
+            <input id="pf-email" type="email" placeholder="example@mail.com" readonly>
+          </div>
+          <div id="edit-actions" style="display:none;gap:8px;margin-top:4px;">
+            <button class="btn-primary" style="padding:8px 18px;font-size:13px;" onclick="saveProfile()">💾 حفظ</button>
+            <button class="btn-outline" style="padding:8px 18px;font-size:13px;" onclick="cancelEdit()">إلغاء</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Emergency contacts -->
+      <div class="sec-card">
+        <div class="sec-head">
+          <h3>📞 جهات اتصال الطوارئ</h3>
+          <button class="btn-outline" style="padding:6px 14px;font-size:12px;" onclick="enableEmergencyEdit()">✏️ تعديل</button>
+        </div>
+        <div class="sec-body">
+          <div class="field-group">
+            <label>هاتف أحد أفراد الأسرة</label>
+            <input id="pf-family" type="tel" placeholder="01xxxxxxxxx" readonly>
+          </div>
+          <div class="field-group">
+            <label>هاتف النجدة المباشر</label>
+            <input id="pf-najda" type="tel" placeholder="01xxxxxxxxx" readonly>
+          </div>
+          <div class="field-group">
+            <label>بريد النجدة</label>
+            <input id="pf-najda-email" type="email" placeholder="najda@mail.com" readonly>
+          </div>
+          <div id="emergency-edit-actions" style="display:none;gap:8px;margin-top:4px;">
+            <button class="btn-primary" style="padding:8px 18px;font-size:13px;" onclick="saveEmergencyContacts()">💾 حفظ جهات الطوارئ</button>
+            <button class="btn-outline" style="padding:8px 18px;font-size:13px;" onclick="cancelEmergencyEdit()">إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Medical + SOS quick -->
+    <div class="two-col">
+      <!-- Medical preview -->
+      <div class="medical-card">
+        <div class="medical-header">
+          <span style="font-size:22px;">🩺</span>
+          <div>
+            <h4>البطاقة الطبية الطارئة</h4>
+            <div style="font-size:11px;opacity:.8;margin-top:2px;">Medical Emergency ID</div>
+          </div>
+        </div>
+        <div class="medical-body">
+          <div class="blood-badge" id="blood-display">—</div>
+          <div class="med-row">
+            <div class="med-field">
+              <label>الأمراض المزمنة</label>
+              <value id="chronic-display">—</value>
+            </div>
+            <div class="med-field">
+              <label>الحساسية</label>
+              <value id="allergy-display">—</value>
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn-primary" style="width:100%;padding:10px;font-size:13px;" onclick="showPage('medical')">✏️ تعديل البطاقة الطبية</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SOS quick panel -->
+      <div class="sos-quick">
+        <h3>🆘 نداء الاستغاثة الفوري</h3>
+        <p>في حالة وقوع حادث أو خطر، اضغط الزر لإرسال نداء SOS مع موقعك الحالي وبياناتك الطبية مباشرةً إلى النجدة وأقرب مستشفى.</p>
+        <button class="sos-btn-big" onclick="openSosModal()">🆘 إرسال نداء استغاثة الآن</button>
+      </div>
+    </div>
+
+    <!-- Live SOS Tracker (Phase 3) -->
+    <div class="sec-card" id="driver-sos-tracker" style="display:none;border-color:#fecaca;margin-top:16px;">
+      <div class="sec-head" style="background:#fef2f2;">
+        <h3>📡 متابعة استغاثتي لحظياً <span id="sos-track-code" style="color:#dc2626;font-size:12px;"></span></h3>
+        <span id="sos-track-badge" style="font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#fee2e2;color:#b91c1c;">جاري المتابعة</span>
+      </div>
+      <div class="sec-body">
+        <div id="sos-track-steps" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;text-align:center;"></div>
+        <div id="sos-track-details" style="font-size:12.5px;font-weight:700;color:var(--muted);background:#f8fafc;padding:10px 14px;border-radius:10px;border:1px solid var(--border);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: MAP ════ -->
+  <div class="page-content" id="page-map" style="display:none;padding:0;overflow:hidden;height:calc(100vh - 65px);">
+    <iframe
+      id="livemap-iframe"
+      src="LiveMap.html?v=20261202_3"
+      style="width:100%;height:100%;border:none;display:block;"
+      allow="geolocation; camera; microphone; autoplay"
+      title="الخريطة المباشرة"
+    ></iframe>
+  </div>
+
+  <!-- ════ PAGE: TRIPS ════ -->
+  <div class="page-content" id="page-trips" style="display:none;">
+    <div class="sec-card">
+      <div class="sec-head" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <h3 style="font-size:15px;">📍 سجل الرحلات وتقارير السلامة (ADAS)</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">تفاصيل المسارات المكتملة ومستوى الانتباه وتفادي المخاطر</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn-primary" style="padding:7px 14px;font-size:12px;" onclick="showPage('map')">🗺️ بدء رحلة جديدة</button>
+          <button id="btn-clear-trips" class="btn-outline" style="display:none;padding:7px 14px;font-size:12px;color:var(--danger);border-color:#fecaca;" onclick="clearDriverTrips()">🗑️ مسح السجل</button>
+        </div>
+      </div>
+      <div class="sec-body" style="background:#f8fafc;">
+        <div id="trips-list">
+          <div style="text-align:center;padding:40px 20px;color:var(--muted);font-weight:700;">جاري تحميل سجل رحلاتك...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: MEDICAL ════ -->
+  <div class="page-content" id="page-medical" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <div style="font-size:20px;font-weight:900;">🩺 البطاقة الطبية الطارئة</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;">Medical Emergency ID — يتم إرسالها تلقائياً مع نداء الاستغاثة</div>
+      </div>
+      <button class="btn-primary" onclick="saveMedical()">💾 حفظ البطاقة</button>
+    </div>
+
+    <div class="two-col">
+      <div class="sec-card">
+        <div class="sec-head"><h3>🩸 البيانات الطبية الأساسية</h3></div>
+        <div class="sec-body">
+          <div class="field-group">
+            <label>فصيلة الدم</label>
+            <select id="med-blood">
+              <option>O+</option><option>O-</option>
+              <option>A+</option><option>A-</option>
+              <option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>الأمراض المزمنة</label>
+            <textarea id="med-chronic" rows="3" placeholder="مثال: السكري، ضغط الدم..."></textarea>
+          </div>
+          <div class="field-group">
+            <label>الأدوية الدائمة</label>
+            <textarea id="med-meds" rows="2" placeholder="أسماء الأدوية وجرعاتها..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-card">
+        <div class="sec-head"><h3>⚠️ التحذيرات الطبية</h3></div>
+        <div class="sec-body">
+          <div class="field-group">
+            <label>الحساسية (Allergies)</label>
+            <textarea id="med-allergies" rows="3" placeholder="مثال: البنسلين، المسكنات..."></textarea>
+          </div>
+          <div class="field-group">
+            <label>ملاحظات الطوارئ</label>
+            <textarea id="med-notes" rows="3" placeholder="أي ملاحظة مهمة للفريق الطبي..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Medical card preview -->
+    <div class="sec-card">
+      <div class="sec-head"><h3>👁️ معاينة البطاقة كما تظهر للطاقم الطبي</h3></div>
+      <div class="sec-body">
+        <div class="medical-card">
+          <div class="medical-header">
+            <span style="font-size:22px;">🩺</span>
+            <div>
+              <h4 id="med-preview-name">—</h4>
+              <div style="font-size:11px;opacity:.8;">Medical Emergency ID</div>
+            </div>
+          </div>
+          <div class="medical-body">
+            <div class="blood-badge" id="med-preview-blood">—</div>
+            <div class="med-row">
+              <div class="med-field"><label>الأمراض المزمنة</label><value id="med-preview-chronic">—</value></div>
+              <div class="med-field"><label>الحساسية</label><value id="med-preview-allergy">—</value></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: ADAS ════ -->
+  <div class="page-content" id="page-adas" style="display:none;">
+    <div style="margin-bottom:24px;">
+      <div style="font-size:20px;font-weight:900;">🤖 نظام ADAS الذكي</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px;">Advanced Driver Assistance System — مراقبة حية للسائق وتنبيهات السلامة</div>
+    </div>
+
+    <div class="three-col">
+      <div class="adas-card">
+        <div class="adas-status-row">
+          <span class="adas-status-label">🎥 الكاميرا</span>
+          <span class="adas-badge adas-inactive" id="adas-cam-badge">متوقفة</span>
+        </div>
+        <div class="adas-metric">
+          <span>EAR (تتبع العيون)</span>
+          <span class="adas-metric-val" id="adas-ear">—</span>
+        </div>
+        <div class="adas-metric">
+          <span>MAR (فتحة الفم)</span>
+          <span class="adas-metric-val" id="adas-mar">—</span>
+        </div>
+        <button class="btn-primary" style="width:100%;padding:10px;font-size:13px;" onclick="window.open('LiveMap.html','_blank')">
+          📷 تشغيل الكاميرا في الخريطة
+        </button>
+      </div>
+
+      <div class="adas-card">
+        <div class="adas-status-row">
+          <span class="adas-status-label">📊 مستوى التنبيه</span>
+          <span class="adas-badge adas-active" id="adas-level-badge">آمن</span>
+        </div>
+        <div class="adas-metric">
+          <span>درجة التركيز</span>
+          <span class="adas-metric-val" id="adas-focus">—</span>
+        </div>
+        <div class="adas-metric">
+          <span>تنبيهات آخر رحلة</span>
+          <span class="adas-metric-val" id="adas-last-alerts">0</span>
+        </div>
+        <div class="adas-metric">
+          <span>وضع التجربة</span>
+          <span class="adas-metric-val">🧪 مفعّل</span>
+        </div>
+      </div>
+
+      <div class="adas-card">
+        <div class="adas-status-row">
+          <span class="adas-status-label">🔊 الصوت والتنبيه</span>
+          <span class="adas-badge adas-active">مفعّل</span>
+        </div>
+        <div class="adas-metric">
+          <span>تنبيه النعاس</span>
+          <span class="adas-metric-val">🟢 مفعّل</span>
+        </div>
+        <div class="adas-metric">
+          <span>تنبيه التثاؤب</span>
+          <span class="adas-metric-val">🟢 مفعّل</span>
+        </div>
+        <div class="adas-metric">
+          <span>SOS التلقائي</span>
+          <span class="adas-metric-val">🟢 مفعّل</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADAS logs -->
+    <div class="sec-card" style="margin-top:20px;">
+      <div class="sec-head"><h3>📋 آخر تنبيهات ADAS</h3></div>
+      <div class="sec-body" id="adas-logs-body">
+        <div style="text-align:center;color:var(--muted);padding:30px;">
+          <div style="font-size:36px;margin-bottom:10px;">🤖</div>
+          <div style="font-weight:700;">لا توجد تنبيهات مسجّلة بعد</div>
+          <div style="font-size:13px;margin-top:4px;">ابدأ رحلة مع تشغيل كاميرا ADAS لتسجيل البيانات</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- SOS MODAL -->
+<div class="modal-overlay" id="sos-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSosModal()">✕</button>
+    <div style="text-align:center;font-size:48px;margin-bottom:14px;">🆘</div>
+    <h2 style="text-align:center;color:var(--danger);">نداء الاستغاثة</h2>
+    <p style="text-align:center;">سيتم إرسال موقعك وبياناتك الطبية فوراً للنجدة والمستشفى خلال:</p>
+    <div class="sos-countdown" id="sos-timer">10</div>
+    <div class="sos-actions">
+      <button class="btn-cancel-sos" onclick="closeSosModal()">❌ إلغاء</button>
+      <button class="btn-confirm-sos" onclick="confirmSOS()">✅ إرسال الآن</button>
+    </div>
+    <div id="sos-sent-msg" style="display:none;text-align:center;padding:16px;background:rgba(16,185,129,.1);border-radius:var(--radius-sm);margin-top:16px;border:1.5px solid rgba(16,185,129,.3);">
+      <div style="font-size:28px;">✅</div>
+      <div style="font-weight:800;color:var(--primary);margin-top:6px;">تم إرسال النداء بنجاح</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px;">النجدة على الطريق إليك</div>
+    </div>
+  </div>
+</div>
+
+<!-- WITNESS REPORT MODAL (بلاغ شاهد عيان) -->
+<div class="modal-overlay" id="witness-modal">
+  <div class="modal" style="max-width: 460px; border: 2.5px solid #f97316;">
+    <button class="modal-close" onclick="closeWitnessModal()">✕</button>
+    <div style="text-align:center;font-size:42px;margin-bottom:8px;">👁️</div>
+    <h2 style="text-align:center;color:#ea580c;font-size:19px;">بلاغ شاهد عيان عن حادث</h2>
+    <p style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px;">
+      أنت تبلغ عن حادث رأيته على الطريق. لن يتم إرفاق بطاقتك الطبية أو تسجيلك كطرف متضرر.
+    </p>
+
+    <div class="field-group">
+      <label>نوع الحادث المرصود</label>
+      <select id="portal-witness-type">
+        <option value="تصادم سيارات">🚗💥🚗 تصادم سيارات</option>
+        <option value="انقلاب سيارة">🔄 انقلاب سيارة على الطريق</option>
+        <option value="حريق مركبة">🔥 حريق مركبة</option>
+        <option value="دهس مشاة">🚶💥 دهس مشاة</option>
+        <option value="عطل خطير مفاجئ يعيق الحركة">⚠️ عطل خطير يعيق حركة المرور</option>
+      </select>
+    </div>
+
+    <div class="two-fields">
+      <div class="field-group">
+        <label>تقدير المصابين</label>
+        <select id="portal-witness-casualties">
+          <option value="0">أضرار مادية فقط (لا مصابين)</option>
+          <option value="1">مصاب واحد تقريباً</option>
+          <option value="2">2 - 3 مصابين</option>
+          <option value="4">أكثر من 3 مصابين (حرجة)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>هاتفك للتواصل</label>
+        <input type="tel" id="portal-witness-phone" placeholder="رقم الهاتف">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>ملاحظة سريعة عن المكان</label>
+      <input type="text" id="portal-witness-notes" placeholder="مثال: بالقرب من الكارتة، اتجاه السويس...">
+    </div>
+
+    <div id="portal-witness-status" style="display:none;padding:12px;border-radius:var(--radius-sm);margin-bottom:12px;font-size:13px;text-align:center;font-weight:700;"></div>
+
+    <div class="sos-actions">
+      <button class="btn-cancel-sos" onclick="closeWitnessModal()">إلغاء</button>
+      <button style="background:#ea580c;color:#fff;" id="btn-portal-submit-witness" onclick="confirmWitnessReport()">🚨 إرسال البلاغ للنجدة</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+const TOKEN = localStorage.getItem("egypt_mobility_token");
+const USER  = JSON.parse(localStorage.getItem("egypt_mobility_user") || "{}");
+
+// ── Auth Guard ──
+if(!TOKEN && !USER.username){
+  window.location.href = "index.html";
+}
+
+function logout(){
+  localStorage.removeItem("egypt_mobility_token");
+  localStorage.removeItem("egypt_mobility_user");
+  localStorage.removeItem("egypt_mobility_driver_profile");
+  window.location.href = "index.html";
+}
+
+// ── Sidebar toggle (mobile) ──
+function toggleSidebar(){
+  document.getElementById("sidebar").classList.toggle("mobile-open");
+}
+
+// ── PAGE SWITCHING ──
+const pages = ["profile","map","trips","medical","adas"];
+const pageTitles = {
+  profile: ["ملفي الشخصي","مرحباً، إدارة بياناتك والبطاقة الطبية"],
+  map:     ["الخريطة الذكية المباشرة","تتبع مسارك وتقييم مخاطر الطريق"],
+  trips:   ["سجل الرحلات","كل رحلاتك وتقييمات السلامة"],
+  medical: ["البطاقة الطبية الطارئة","تُرسل تلقائياً مع نداء الاستغاثة"],
+  adas:    ["نظام ADAS الذكي","مراقبة حية للسائق وتنبيهات السلامة"],
+};
+
+function showPage(name){
+  pages.forEach(p=>{
+    const el = document.getElementById("page-"+p);
+    if(!el) return;
+    if(p === name){
+      el.style.display = "block";
+    } else {
+      el.style.display = "none";
+    }
+    const btn = document.getElementById("nav-"+p);
+    if(btn) btn.classList.toggle("active", p===name);
+  });
+  if(name==="map"){
+    initPortalMap(); // يتأكد إن الـ iframe محمّل
+  }
+  if(name==="trips" || name==="profile"){
+    renderTripsAndStats();
+  }
+  document.getElementById("topbar-title").textContent = pageTitles[name][0];
+  document.getElementById("topbar-sub").textContent   = pageTitles[name][1];
+  document.getElementById("sidebar").classList.remove("mobile-open");
+}
+
+// ── Load Driver Profile ──
+let profile = {};
+function getProfileStorageKey(){
+  const k = USER.username || USER.id || "driver";
+  return `egypt_mobility_driver_profile_${k}`;
+}
+function persistProfileLocal(){
+  const json = JSON.stringify(profile);
+  localStorage.setItem(getProfileStorageKey(), json);
+  localStorage.setItem("egypt_mobility_driver_profile", json);
+}
+async function loadProfile(){
+  // 1. Try per-driver local storage (معزول لكل سائق)
+  const local = localStorage.getItem(getProfileStorageKey());
+  if(local) profile = {...profile, ...JSON.parse(local)};
+
+  // 2. Try API
+  try{
+    const res = await fetch(`${API_BASE}/driver/profile`,{headers:{"Authorization":"Bearer "+TOKEN}});
+    if(res.ok){ const d=await res.json(); profile={...profile,...d}; }
+  }catch(e){}
+
+  // Also from USER object
+  if(USER.full_name) profile.full_name = profile.full_name || USER.full_name;
+  if(USER.username)  profile.username  = profile.username  || USER.username;
+
+  persistProfileLocal();
+  renderProfile();
+  loadDriverStatsAndTrips();
+}
+
+function renderProfile(){
+  const name = profile.full_name || USER.full_name || "السائق";
+  const user = profile.username  || USER.username  || "driver";
+
+  // Sidebar
+  document.getElementById("sidebar-name").textContent = name;
+  // Avatar initials
+  const initials = name.charAt(0) || "🚗";
+  document.getElementById("avatar-initials").textContent = initials;
+  document.getElementById("main-avatar").textContent     = initials;
+
+  // Banner identity
+  const bDriverName = document.getElementById("banner-driver-name");
+  if(bDriverName) bDriverName.textContent = name;
+  const bDriverMeta = document.getElementById("banner-driver-meta");
+  if(bDriverMeta){
+    const nid = profile.national_id ? `الرقم القومي: ${profile.national_id}` : `المعرف: @${user}`;
+    const ph = (profile.driver_phone || profile.phone) ? ` · الهاتف: ${profile.driver_phone || profile.phone}` : "";
+    const bld = profile.blood_type ? ` · فصيلة الدم: ${profile.blood_type}` : "";
+    bDriverMeta.textContent = `📍 ${nid}${ph}${bld} · منظومة التنقل الذكي مفعّلة`;
+  }
+
+  // Profile page
+  document.getElementById("prof-display-name").textContent = name;
+  document.getElementById("prof-display-user").textContent = "@"+user;
+
+  // Form fields
+  document.getElementById("pf-name").value         = profile.full_name    || "";
+  document.getElementById("pf-nid").value          = profile.national_id  || "";
+  document.getElementById("pf-phone").value        = profile.driver_phone || profile.phone || "";
+  document.getElementById("pf-email").value        = profile.driver_email || profile.email || "";
+  document.getElementById("pf-family").value       = profile.family_phone || "";
+  document.getElementById("pf-najda").value        = profile.najda_phone  || "";
+  document.getElementById("pf-najda-email").value  = profile.najda_email  || "";
+
+  // Vehicle & License fields
+  const plateEl = document.getElementById("veh-plate");
+  const makeEl  = document.getElementById("veh-make");
+  const modelEl = document.getElementById("veh-model");
+  const yearEl  = document.getElementById("veh-year");
+  const colorEl = document.getElementById("veh-color");
+  const cityEl  = document.getElementById("veh-city");
+  const licEl   = document.getElementById("veh-license-num");
+  const unitEl  = document.getElementById("veh-traffic-unit");
+  const expEl   = document.getElementById("veh-license-expiry");
+
+  if(plateEl) plateEl.value = profile.vehicle_plate          || "";
+  if(makeEl)  makeEl.value  = profile.vehicle_make           || "";
+  if(modelEl) modelEl.value = profile.vehicle_model          || "";
+  if(yearEl)  yearEl.value  = profile.vehicle_year           || "";
+  if(colorEl) colorEl.value = profile.vehicle_color          || "";
+  if(cityEl)  cityEl.value  = profile.vehicle_city           || "القاهرة";
+  if(licEl)   licEl.value   = profile.vehicle_license_number || profile.license_number || "";
+  if(unitEl)  unitEl.value  = profile.vehicle_traffic_unit   || "";
+  if(expEl)   expEl.value   = profile.vehicle_license_expiry || "";
+
+  const vehBadge = document.getElementById("veh-status-badge");
+  if(vehBadge){
+    const hasVeh = !!(profile.vehicle_plate && (profile.vehicle_license_number || profile.license_number));
+    const expStr = profile.vehicle_license_expiry;
+    if(!hasVeh){
+      vehBadge.textContent = "⚪ غير مسجلة";
+      vehBadge.className = "ptag";
+    } else if(expStr){
+      const daysLeft = Math.ceil((new Date(expStr) - new Date()) / 86400000);
+      if(daysLeft < 0){
+        vehBadge.textContent = "🔴 رخصة منتهية";
+        vehBadge.className = "ptag ptag-red";
+      } else if(daysLeft <= 30){
+        vehBadge.textContent = `🟡 تنتهي خلال ${daysLeft} يوم`;
+        vehBadge.className = "ptag ptag-amber";
+      } else {
+        vehBadge.textContent = "🟢 موثقة وسارية";
+        vehBadge.className = "ptag ptag-green";
+      }
+    } else {
+      vehBadge.textContent = "🟢 موثقة بالمرور";
+      vehBadge.className = "ptag ptag-green";
+    }
+  }
+
+  // Blood type tag + display
+  const blood = profile.blood_type || "—";
+  document.getElementById("blood-tag").textContent   = "🩸 "+blood;
+  document.getElementById("blood-display").textContent = blood;
+
+  // Medical preview
+  document.getElementById("chronic-display").textContent  = profile.chronic_conditions || "—";
+  document.getElementById("allergy-display").textContent  = profile.allergies || "—";
+
+  // Medical page
+  if(profile.blood_type)         document.getElementById("med-blood").value     = profile.blood_type;
+  if(profile.chronic_conditions) document.getElementById("med-chronic").value   = profile.chronic_conditions;
+  if(profile.allergies)          document.getElementById("med-allergies").value  = profile.allergies;
+  if(profile.emergency_notes)    document.getElementById("med-notes").value      = profile.emergency_notes;
+
+  // Medical preview
+  document.getElementById("med-preview-name").textContent   = name;
+  document.getElementById("med-preview-blood").textContent  = blood;
+  document.getElementById("med-preview-chronic").textContent= profile.chronic_conditions||"—";
+  document.getElementById("med-preview-allergy").textContent= profile.allergies||"—";
+}
+
+function enableEdit(){
+  ["pf-name","pf-nid","pf-phone","pf-email"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.removeAttribute("readonly");
+  });
+  document.getElementById("edit-actions").style.display="flex";
+}
+function cancelEdit(){
+  ["pf-name","pf-nid","pf-phone","pf-email"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.setAttribute("readonly","");
+  });
+  document.getElementById("edit-actions").style.display="none";
+  renderProfile();
+}
+async function saveProfile(){
+  profile.full_name   = document.getElementById("pf-name").value.trim();
+  profile.national_id = document.getElementById("pf-nid").value.trim();
+  profile.driver_phone= document.getElementById("pf-phone").value.trim();
+  profile.driver_email= document.getElementById("pf-email").value.trim();
+  persistProfileLocal();
+  try{
+    await fetch(`${API_BASE}/driver/profile`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},body:JSON.stringify(profile)});
+  }catch(e){}
+  cancelEdit();
+  renderProfile();
+  showPortalToast("✅ تم حفظ البيانات الشخصية بنجاح!");
+}
+
+function enableEmergencyEdit(){
+  ["pf-family","pf-najda","pf-najda-email"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.removeAttribute("readonly");
+  });
+  const act=document.getElementById("emergency-edit-actions");
+  if(act) act.style.display="flex";
+}
+function cancelEmergencyEdit(){
+  ["pf-family","pf-najda","pf-najda-email"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.setAttribute("readonly","");
+  });
+  const act=document.getElementById("emergency-edit-actions");
+  if(act) act.style.display="none";
+  renderProfile();
+}
+async function saveEmergencyContacts(){
+  profile.family_phone= document.getElementById("pf-family").value.trim();
+  profile.najda_phone = document.getElementById("pf-najda").value.trim();
+  profile.najda_email = document.getElementById("pf-najda-email").value.trim();
+  persistProfileLocal();
+  try{
+    await fetch(`${API_BASE}/driver/profile`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},body:JSON.stringify(profile)});
+  }catch(e){}
+  cancelEmergencyEdit();
+  renderProfile();
+  showPortalToast("✅ تم حفظ جهات اتصال الطوارئ بنجاح!");
+}
+
+const VEH_FIELDS = ["veh-plate","veh-make","veh-model","veh-year","veh-color","veh-city","veh-license-num","veh-traffic-unit","veh-license-expiry"];
+
+function enableVehicleEdit(){
+  VEH_FIELDS.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.removeAttribute("readonly");
+  });
+  const act=document.getElementById("veh-edit-actions");
+  if(act) act.style.display="flex";
+}
+
+function cancelVehicleEdit(){
+  VEH_FIELDS.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.setAttribute("readonly","");
+  });
+  const act=document.getElementById("veh-edit-actions");
+  if(act) act.style.display="none";
+  renderProfile();
+}
+
+// حفظ بيانات المركبة والرخصة في الملف الشخصي وقاعدة بيانات المركبات معاً
+async function saveUnifiedVehicle(){
+  const plate = (document.getElementById("veh-plate")?.value || "").trim();
+  const make  = (document.getElementById("veh-make")?.value || "").trim();
+  const model = (document.getElementById("veh-model")?.value || "").trim();
+  const year  = parseInt(document.getElementById("veh-year")?.value || "2023", 10);
+  const color = (document.getElementById("veh-color")?.value || "").trim();
+  const city  = (document.getElementById("veh-city")?.value || "").trim() || "القاهرة";
+  const licNum = (document.getElementById("veh-license-num")?.value || "").trim();
+  const unit  = (document.getElementById("veh-traffic-unit")?.value || "").trim();
+  const exp   = document.getElementById("veh-license-expiry")?.value || "";
+
+  profile.vehicle_plate          = plate;
+  profile.vehicle_make           = make;
+  profile.vehicle_model          = model;
+  profile.vehicle_year           = year;
+  profile.vehicle_color          = color;
+  profile.vehicle_city           = city;
+  profile.vehicle_license_number = licNum;
+  profile.license_number         = licNum;
+  profile.vehicle_traffic_unit   = unit;
+  profile.vehicle_license_expiry = exp;
+  persistProfileLocal();
+
+  // 1) حفظ في بروفايل السائق
+  try{
+    await fetch(`${API_BASE}/driver/profile`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+      body:JSON.stringify(profile)
+    });
+  }catch(e){}
+
+  // 2) حفظ في جدول المركبات بالسيرفر (Vehicle Table)
+  if(plate && make && model){
+    try{
+      await fetch(`${API_BASE}/driver/vehicle`, {
+        method:"PUT",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+        body:JSON.stringify({
+          plate_number: plate,
+          make: make,
+          model: model,
+          model_year: year,
+          color: color || "فضي",
+          registration_city: city
+        })
+      });
+    }catch(e){}
+  }
+
+  cancelVehicleEdit();
+  renderProfile();
+  showPortalToast("✅ تم حفظ وتوثيق بيانات المركبة والرخصة بنجاح!");
+}
+const saveVehicle = saveUnifiedVehicle;
+const saveDriverVehicle = saveUnifiedVehicle;
+
+async function saveMedical(){
+  profile.blood_type         = document.getElementById("med-blood").value;
+  profile.chronic_conditions = document.getElementById("med-chronic").value.trim();
+  profile.allergies          = document.getElementById("med-allergies").value.trim();
+  profile.emergency_notes    = document.getElementById("med-notes").value.trim();
+  persistProfileLocal();
+  try{
+    await fetch(`${API_BASE}/driver/profile`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},body:JSON.stringify(profile)});
+  }catch(e){}
+  renderProfile();
+  // Update previews
+  document.getElementById("med-preview-blood").textContent  = profile.blood_type||"—";
+  document.getElementById("med-preview-chronic").textContent= profile.chronic_conditions||"—";
+  document.getElementById("med-preview-allergy").textContent= profile.allergies||"—";
+  alert("✅ تم حفظ البطاقة الطبية بنجاح!");
+}
+
+// ── Live GPS Location Management ──
+let currentLat = 30.0444;
+let currentLon = 31.2357;
+let currentAddress = "ميدان التحرير، القاهرة";
+
+function loadCachedLocation(){
+  const cached = localStorage.getItem("egypt_mobility_last_coords");
+  if(cached){
+    try{
+      const c = JSON.parse(cached);
+      if(c.lat && c.lon){
+        currentLat = c.lat;
+        currentLon = c.lon;
+        currentAddress = c.address || c.label || `الموقع: ${currentLat.toFixed(4)}, ${currentLon.toFixed(4)}`;
+        updateLocationDisplay("🛰️ آخر موقع مسجل");
+        return true;
+      }
+    }catch(e){}
+  }
+  return false;
+}
+
+function toEnDigits(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+
+function updateLocationDisplay(statusBadge="🛰️ GPS متصل"){
+  const addrEl = document.getElementById("driver-current-address");
+  const coordsEl = document.getElementById("driver-coords-display");
+  const badgeEl = document.getElementById("gps-status-badge");
+  const subEl = document.getElementById("location-sub-text");
+  if(addrEl) addrEl.textContent = currentAddress;
+  if(coordsEl) coordsEl.textContent = `الإحداثيات: ${currentLat.toFixed(5)}° N, ${currentLon.toFixed(5)}° E`;
+  if(badgeEl) badgeEl.textContent = statusBadge;
+  if(subEl) subEl.textContent = `آخر تحديث نشط: ${toEnDigits(new Date().toLocaleTimeString("ar-EG"))}`;
+}
+
+function refreshLiveGPS(){
+  const badgeEl = document.getElementById("gps-status-badge");
+  const pinnedRaw = localStorage.getItem("egypt_mobility_pinned_coords");
+  if(pinnedRaw){
+    try{
+      const p = JSON.parse(pinnedRaw);
+      if(p && p.lat && p.lon){
+        currentLat = p.lat;
+        currentLon = p.lon;
+        currentAddress = p.address || `موقع السائق المثبت (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
+        updateLocationDisplay("📌 موقعك المثبت بدقة");
+        return;
+      }
+    }catch(e){}
+  }
+  if(badgeEl) badgeEl.textContent = "⏳ جاري التحديد...";
+  if(!navigator.geolocation){
+    if(badgeEl) badgeEl.textContent = "⚠️ المتصفح لا يدعم GPS";
+    loadCachedLocation();
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos)=>{
+      const acc = pos.coords.accuracy ? Math.round(pos.coords.accuracy) : 10;
+      const pinnedRaw = localStorage.getItem("egypt_mobility_pinned_coords");
+      if(acc > 1500 && pinnedRaw){
+        try{
+          const p = JSON.parse(pinnedRaw);
+          if(p && p.lat && p.lon){
+            currentLat = p.lat;
+            currentLon = p.lon;
+            currentAddress = p.address || `موقع السائق المثبت (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
+            updateLocationDisplay("📌 موقعك المثبت بدقة");
+            return;
+          }
+        }catch(e){}
+      }
+      currentLat = pos.coords.latitude;
+      currentLon = pos.coords.longitude;
+      try{
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${currentLat}&lon=${currentLon}&accept-language=ar`);
+        if(res.ok){
+          const d = await res.json();
+          currentAddress = d.display_name ? d.display_name.split(",").slice(0, 3).join("، ") : `موقع السائق (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
+        }
+      }catch(e){
+        currentAddress = `موقع السائق (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
+      }
+      localStorage.setItem("egypt_mobility_last_coords", JSON.stringify({
+        lat: currentLat,
+        lon: currentLon,
+        address: currentAddress,
+        time: Date.now()
+      }));
+      updateLocationDisplay(`🟢 GPS دقيق (±${acc}م)`);
+    },
+    (err)=>{
+      console.warn("GPS error:", err);
+      const hadCached = loadCachedLocation();
+      if(!hadCached){
+        updateLocationDisplay("🟡 موقع تقديري (القاهرة)");
+      }
+    },
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+  );
+}
+
+// ── SOS Modal ──
+let sosTimer=null;
+function openSosModal(){
+  document.getElementById("sos-modal").classList.add("open");
+  document.getElementById("sos-sent-msg").style.display="none";
+  let count=10;
+  document.getElementById("sos-timer").textContent=count;
+  document.getElementById("sos-timer").style.display="block";
+  sosTimer=setInterval(()=>{
+    count--;
+    document.getElementById("sos-timer").textContent=count;
+    if(count<=0){clearInterval(sosTimer);confirmSOS();}
+  },1000);
+}
+function closeSosModal(){
+  if(sosTimer){clearInterval(sosTimer);sosTimer=null;}
+  document.getElementById("sos-modal").classList.remove("open");
+}
+async function confirmSOS(){
+  if(sosTimer){clearInterval(sosTimer);sosTimer=null;}
+  document.getElementById("sos-timer").style.display="none";
+  const sentMsg = document.getElementById("sos-sent-msg");
+  sentMsg.style.display="block";
+  sentMsg.innerHTML = `<div style="font-size:24px;">⏳</div><div style="font-weight:800;color:var(--primary);margin-top:4px;">جاري إرسال البلاغ للنجدة وغرفة العمليات...</div>`;
+
+  try{
+    const res = await fetch(`${API_BASE}/emergency/dispatch`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+      body:JSON.stringify({
+        trigger_type: "MANUAL_SOS",
+        lat: currentLat,
+        lon: currentLon,
+        latitude: currentLat,
+        longitude: currentLon,
+        location_name: currentAddress,
+        driver_name: profile.full_name || USER.full_name || "سائق",
+        blood_type: profile.blood_type || "O+",
+        chronic_conditions: profile.chronic_conditions || "لا يوجد",
+        allergies: profile.allergies || "لا يوجد",
+        phone: profile.driver_phone || "01009614120"
+      })
+    });
+    const result = await res.json();
+    const code = result.dispatch ? result.dispatch.dispatch_id : "SOS";
+
+    sentMsg.innerHTML = `
+      <div style="font-size:32px;">🚨</div>
+      <div style="font-weight:900;color:var(--danger);font-size:16px;margin-top:6px;">تم إرسال نداء الاستغاثة بنجاح!</div>
+      <div style="font-size:13px;color:var(--text);font-weight:700;margin-top:4px;">كود البلاغ: ${code}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">الموقع: ${currentAddress}</div>
+      <div style="font-size:12px;color:var(--primary);font-weight:700;margin-top:6px;">✅ البلاغ ظهر الآن مباشرة في رادار النجدة وغرفة العمليات المركزية</div>
+    `;
+
+    // Increment SOS counter & persist for current driver
+    incrementDriverSos();
+
+  }catch(e){
+    sentMsg.innerHTML = `<div style="color:var(--danger);font-weight:800;">❌ حدث خطأ أثناء إرسال البلاغ: ${e.message}</div>`;
+  }
+  setTimeout(()=>closeSosModal(),4500);
+}
+
+function initPortalMap() {
+  const iframe = document.getElementById("livemap-iframe");
+  if (iframe && !iframe.dataset.loaded) {
+    iframe.dataset.loaded = "1";
+  }
+}
+
+// ── Load ADAS status ──
+let _lastAdasAlertLevel = 0;
+async function loadAdasStatus(){
+  try{
+    const res=await fetch(`${API_BASE}/adas/current`);
+    if(!res.ok) return;
+    const d=await res.json();
+    document.getElementById("adas-cam-badge").textContent = d.is_running?"مشغّلة":"متوقفة";
+    document.getElementById("adas-cam-badge").className   = "adas-badge "+(d.is_running?"adas-active":"adas-inactive");
+    const adasHeaderTag = document.getElementById("adas-header-tag");
+    if(adasHeaderTag){
+      adasHeaderTag.textContent = d.is_running ? "🟢 ADAS نشط" : "⚪ ADAS متوقف";
+      adasHeaderTag.className   = d.is_running ? "ptag ptag-indigo" : "ptag";
+    }
+    if(d.ear!==undefined) document.getElementById("adas-ear").textContent=d.ear.toFixed(2);
+    if(d.mar!==undefined) document.getElementById("adas-mar").textContent=d.mar.toFixed(2);
+    const level=d.alert_level||0;
+    const labels=["آمن","تنبيه خفيف","تنبيه قوي","خطر"];
+    document.getElementById("adas-level-badge").textContent=labels[level]||"آمن";
+    document.getElementById("adas-level-badge").className="adas-badge "+(level>0?"adas-inactive":"adas-active");
+    if(level > 0 && _lastAdasAlertLevel === 0){
+      incrementDriverAdasAlerts();
+    }
+    _lastAdasAlertLevel = level;
+  }catch(e){}
+}
+
+// ── Witness Report Functions ──
+function openWitnessModal(){
+  const m = document.getElementById("witness-modal");
+  if(m) {
+    m.classList.add("open");
+    const p = document.getElementById("portal-witness-phone");
+    if(p && !p.value && profile.driver_phone) p.value = profile.driver_phone;
+    const s = document.getElementById("portal-witness-status");
+    if(s) s.style.display = "none";
+  }
+}
+function closeWitnessModal(){
+  const m = document.getElementById("witness-modal");
+  if(m) m.classList.remove("open");
+}
+
+async function confirmWitnessReport(){
+  const btn = document.getElementById("btn-portal-submit-witness");
+  const statusEl = document.getElementById("portal-witness-status");
+  const cat = document.getElementById("portal-witness-type").value;
+  const cas = parseInt(document.getElementById("portal-witness-casualties").value) || 0;
+  const phone = document.getElementById("portal-witness-phone").value.trim();
+  const notes = document.getElementById("portal-witness-notes").value.trim();
+
+  if(btn) { btn.disabled = true; btn.textContent = "⏳ جاري الإرسال..."; }
+
+  try{
+    const res = await fetch(`${API_BASE}/emergency/dispatch`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+      body:JSON.stringify({
+        trigger_type: "WITNESS_REPORT",
+        lat: currentLat,
+        lon: currentLon,
+        latitude: currentLat,
+        longitude: currentLon,
+        location_name: currentAddress,
+        witness_name: profile.full_name || USER.full_name || "شاهد عيان",
+        witness_phone: phone,
+        incident_category: cat,
+        estimated_casualties: cas,
+        notes: notes || "تم الإبلاغ بواسطة شاهد عيان عبر بوابة السائق"
+      })
+    });
+    const result = await res.json();
+    const code = result.dispatch ? result.dispatch.dispatch_id : "WITNESS";
+    incrementDriverSos();
+
+    if(statusEl){
+      statusEl.style.display = "block";
+      statusEl.style.background = "#ecfdf5";
+      statusEl.style.color = "#065f46";
+      statusEl.style.border = "1.5px solid #a7f3d0";
+      statusEl.innerHTML = `
+        ✅ <b>تم استلام بلاغ الشاهد بنجاح!</b><br>
+        كود البلاغ: <b>${code}</b><br>
+        تم توجيه أقرب دورية نجدة وإسعاف للموقع. شكراً لإيجابيتك!
+      `;
+    }
+
+    setTimeout(()=>{
+      closeWitnessModal();
+      if(btn) { btn.disabled = false; btn.textContent = "🚨 إرسال البلاغ للنجدة"; }
+    }, 3500);
+
+  }catch(e){
+    if(statusEl){
+      statusEl.style.display = "block";
+      statusEl.style.background = "#fef2f2";
+      statusEl.style.color = "#991b1b";
+      statusEl.style.border = "1.5px solid #fecaca";
+      statusEl.textContent = "⚠️ تعذر إرسال البلاغ للشبكة، يرجى الاتصال المباشر بـ 122.";
+    }
+    if(btn) { btn.disabled = false; btn.textContent = "🚨 إعادة المحاولة"; }
+  }
+}
+
+// ── Voice Assistant from Portal ──
+function showPortalToast(msg, isError = false){
+  let toast = document.getElementById("portal-toast");
+  if(!toast){
+    toast = document.createElement("div");
+    toast.id = "portal-toast";
+    toast.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 20px;border-radius:12px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.18);max-width:90vw;text-align:center;transition:opacity 0.25s;";
+    document.body.appendChild(toast);
+  }
+  toast.style.background = isError ? "#fef2f2" : "#0f172a";
+  toast.style.color      = isError ? "#991b1b" : "#f8fafc";
+  toast.style.border     = isError ? "1px solid #fecaca" : "1px solid #334155";
+  toast.textContent = msg;
+  toast.style.opacity = "1";
+  toast.style.display = "block";
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(()=>{
+    toast.style.opacity = "0";
+    setTimeout(()=>{ toast.style.display = "none"; }, 260);
+  }, 4200);
+}
+
+function handlePortalVoiceCommand(rawText){
+  const text = rawText.trim();
+  const lower = text.toLowerCase();
+
+  // أوامر الطوارئ والشاهد
+  if(/شاهد|عيان|ابلغ عن حادث|بلاغ حادث/.test(lower)){
+    showPortalToast("👁️ جاري فتح نموذج بلاغ شاهد عيان...");
+    openWitnessModal();
+    return;
+  }
+  if(/استغاث|نجدة|طوارئ|sos|حادث/.test(lower)){
+    showPortalToast("🚨 جاري فتح نداء الاستغاثة الفوري...");
+    openSosModal();
+    return;
+  }
+
+  // أوامر التنقل داخل صفحات البوابة بدون تحويل إجباري للخريطة
+  if(/طبي|طبية|فصيلة|دم|امراض|أمراض|حساس/.test(lower)){
+    showPage('medical');
+    showPortalToast("🩺 تم فتح البطاقة الطبية");
+    return;
+  }
+  if(/رحل|سجل/.test(lower)){
+    showPage('trips');
+    showPortalToast("📍 تم فتح سجل الرحلات");
+    return;
+  }
+  if(/كاميرا|اداس|أداس|adas|مراقب|تنبيه/.test(lower)){
+    showPage('adas');
+    showPortalToast("📷 تم فتح نظام ADAS ومراقبة السائق");
+    return;
+  }
+  if(/ملف|شخصي|سيار|عربي|لوح|رخص|مرور|بيانات/.test(lower)){
+    showPage('profile');
+    showPortalToast("👤 تم فتح الملف الشخصي وبيانات المركبة");
+    return;
+  }
+
+  // أوامر الأماكن والخريطة فقط تفتح الخريطة وتنفذ البحث
+  if(/بنزين|وقود|كافيه|استراح|مطعم|مستشف|صيدلي|اقرب|أقرب|خريط|فين|طريق|مسار|اتجاه/.test(lower)){
+    showPage('map');
+    showPortalToast(`🗺️ جاري البحث على الخريطة عن: "${text}"`);
+    const iframe = document.getElementById('livemap-iframe');
+    const dispatchToMap = () => {
+      if(iframe && iframe.contentWindow && typeof iframe.contentWindow.processVoiceCommand === "function"){
+        iframe.contentWindow.processVoiceCommand(text);
+        return true;
+      }
+      return false;
+    };
+    if(!dispatchToMap()){
+      setTimeout(dispatchToMap, 700);
+    }
+    return;
+  }
+
+  // أي أمر عام آخر يرد داخل البوابة دون إجبار المستخدم على الانتقال للخريطة
+  showPortalToast(`🗣️ سمعت: "${text}" — جرب: البطاقة الطبية، سجل الرحلات، كاميرا ADAS، أو أقرب بنزينة`);
+}
+
+function triggerPortalVoiceAssist(){
+  const btn = document.getElementById("portal-voice-btn");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+    showPortalToast("⚠️ المتصفح لا يدعم التعرف الصوتي. يُفضل استخدام Google Chrome.", true);
+    return;
+  }
+
+  const rec = new SpeechRecognition();
+  rec.lang = "ar-EG";
+  rec.interimResults = false;
+
+  if(btn){
+    btn.textContent = "🎙️ جارٍ الاستماع... تحدث الآن";
+    btn.style.background = "#e0f2fe";
+  }
+
+  rec.onresult = function(event){
+    const text = event.results[0][0].transcript.trim();
+    if(btn) btn.textContent = `🗣️ تم سماع: "${text}"`;
+    setTimeout(()=>{
+      if(btn){
+        btn.textContent = "🎙️ مساعد القيادة الصوتي";
+        btn.style.background = "";
+      }
+      handlePortalVoiceCommand(text);
+    }, 600);
+  };
+
+  rec.onerror = function(event){
+    if(btn){
+      btn.textContent = "🎙️ مساعد القيادة الصوتي";
+      btn.style.background = "";
+    }
+    const err = event && event.error;
+    if(err === "not-allowed" || err === "service-not-allowed"){
+      showPortalToast("⚠️ يرجى السماح باستخدام الميكروفون في إعدادات المتصفح (أو فتح الصفحة عبر localhost/HTTPS).", true);
+    }else if(err === "no-speech"){
+      showPortalToast("⚠️ لم يتم التقاط صوت، حاول التحدث بوضوح مجدداً.", true);
+    }else if(err === "audio-capture"){
+      showPortalToast("⚠️ لم يتم العثور على ميكروفون متصل بالجهاز.", true);
+    }else if(err === "network"){
+      showPortalToast("⚠️ تعذر الاتصال بخدمة التعرف الصوتي — تحقق من الإنترنت.", true);
+    }else{
+      showPortalToast("⚠️ تعذر تشغيل المساعد الصوتي، حاول مرة أخرى.", true);
+    }
+  };
+
+  rec.onend = function(){
+    if(btn && btn.textContent.includes("جارٍ الاستماع")){
+      btn.textContent = "🎙️ مساعد القيادة الصوتي";
+      btn.style.background = "";
+    }
+  };
+
+  try{ rec.start(); }catch(e){
+    if(btn){
+      btn.textContent = "🎙️ مساعد القيادة الصوتي";
+      btn.style.background = "";
+    }
+    showPortalToast("⚠️ تعذر بدء الاستماع الصوتي.", true);
+  }
+}
+
+// جسر البحث الصوتي لخريطة LiveMap داخل iframe (لتشغيل الميكروفون من النافذة الرئيسية على file://)
+let _iframeVoiceRec = null;
+window.addEventListener("message", function(event){
+  const data = event.data;
+  if(!data || typeof data !== "object") return;
+  const iframe = document.getElementById("livemap-iframe");
+  const targetWin = iframe && iframe.contentWindow ? iframe.contentWindow : null;
+
+  if(data.type === "LIVEMAP_VOICE_STOP"){
+    if(_iframeVoiceRec){
+      try{ _iframeVoiceRec.stop(); }catch(e){}
+      _iframeVoiceRec = null;
+    }
+    return;
+  }
+
+  if(data.type === "LIVEMAP_VOICE_START"){
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SpeechRecognition){
+      if(targetWin) targetWin.postMessage({ type: "PORTAL_VOICE_ERROR", message: "⚠️ متصفحك لا يدعم البحث الصوتي. يُفضل استخدام Google Chrome." }, "*");
+      return;
+    }
+    if(_iframeVoiceRec){
+      try{ _iframeVoiceRec.stop(); }catch(e){}
+    }
+    _iframeVoiceRec = new SpeechRecognition();
+    _iframeVoiceRec.lang = "ar-EG";
+    _iframeVoiceRec.interimResults = false;
+    _iframeVoiceRec.maxAlternatives = 1;
+
+    _iframeVoiceRec.onresult = function(ev){
+      const transcript = ev.results[0][0].transcript.trim();
+      if(targetWin) targetWin.postMessage({ type: "PORTAL_VOICE_RESULT", transcript }, "*");
+    };
+    _iframeVoiceRec.onerror = function(ev){
+      const err = ev && ev.error;
+      let msg = "⚠️ تعذر تشغيل البحث الصوتي، حاول مرة أخرى.";
+      if(err === "not-allowed" || err === "service-not-allowed"){
+        msg = "⚠️ يرجى السماح باستخدام الميكروفون في إعدادات المتصفح.";
+      }else if(err === "no-speech"){
+        msg = "⚠️ لم يتم التقاط صوت، حاول التحدث بوضوح مجدداً.";
+      }else if(err === "audio-capture"){
+        msg = "⚠️ لم يتم العثور على ميكروفون متصل بالجهاز.";
+      }else if(err === "network"){
+        msg = "⚠️ خطأ في الاتصال بخدمة التعرف على الصوت.";
+      }else if(err === "aborted"){
+        msg = "";
+      }
+      if(targetWin) targetWin.postMessage({ type: "PORTAL_VOICE_ERROR", message: msg }, "*");
+    };
+    _iframeVoiceRec.onend = function(){
+      _iframeVoiceRec = null;
+      if(targetWin) targetWin.postMessage({ type: "PORTAL_VOICE_END" }, "*");
+    };
+    try{
+      _iframeVoiceRec.start();
+    }catch(e){
+      _iframeVoiceRec = null;
+      if(targetWin) targetWin.postMessage({ type: "PORTAL_VOICE_ERROR", message: "⚠️ تعذر بدء الاستماع الصوتي." }, "*");
+    }
+  }
+  if(data.type === "PORTAL_TRIP_COMPLETED"){
+    loadDriverStatsAndTrips();
+    showPortalToast("✅ تم تسجيل الرحلة في سجلك وتحديث درجة السلامة!");
+  }
+  if(data.type === "PORTAL_SOS_SENT"){
+    incrementDriverSos();
+  }
+});
+
+// ── Dynamic Driver Trips & Profile KPI Stats ──
+let _apiStatsCache = { safety_score_pct: null, adas_alerts: 0, sos_count: 0 };
+
+function getDriverKey(){
+  return profile.username || USER.username || USER.id || "driver";
+}
+
+function getDriverTrips(){
+  try{
+    localStorage.removeItem(`egypt_mobility_trips_${getDriverKey()}`);
+    const raw = localStorage.getItem(`egypt_mobility_trips_v2_${getDriverKey()}`);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+
+function clearDriverTrips(){
+  if(!confirm("هل تريد مسح سجل الرحلات الخاص بحسابك؟")) return;
+  localStorage.removeItem(`egypt_mobility_trips_v2_${getDriverKey()}`);
+  renderTripsAndStats();
+  showPortalToast("🗑️ تم مسح سجل الرحلات.");
+}
+
+function getDriverCounter(name){
+  return parseInt(localStorage.getItem(`egypt_mobility_${name}_${getDriverKey()}`) || "0", 10) || 0;
+}
+
+function incrementDriverSos(){
+  const next = getDriverCounter("sos_count") + 1;
+  localStorage.setItem(`egypt_mobility_sos_count_${getDriverKey()}`, String(next));
+  renderTripsAndStats();
+}
+
+function incrementDriverAdasAlerts(){
+  const next = getDriverCounter("adas_alerts") + 1;
+  localStorage.setItem(`egypt_mobility_adas_alerts_${getDriverKey()}`, String(next));
+  renderTripsAndStats();
+}
+
+async function loadDriverStatsAndTrips(){
+  // 1. جلب ملخص التحليلات من الباك إند (إن كان متاحاً)
+  try{
+    const res = await fetch(`${API_BASE}/analytics/summary`);
+    if(res.ok){
+      const d = await res.json();
+      _apiStatsCache.safety_score_pct = typeof d.safety_score_pct === "number" ? Math.round(d.safety_score_pct) : null;
+      _apiStatsCache.adas_alerts = (d.critical_count || 0) + (d.warning_count || 0);
+    }
+  }catch(e){}
+
+  // 2. جلب بلاغات الطوارئ الخاصة بالسائق من الباك إند (إن وجدت)
+  try{
+    const res = await fetch(`${API_BASE}/emergency/logs`);
+    if(res.ok){
+      const d = await res.json();
+      const logs = Array.isArray(d) ? d : (d.logs || []);
+      const driverName = (profile.full_name || USER.full_name || "").trim();
+      const driverUser = getDriverKey();
+      const mine = logs.filter(l =>
+        (l.driver_username && l.driver_username === driverUser) ||
+        (driverName && l.driver_name === driverName) ||
+        (driverName && l.witness_name === driverName)
+      );
+      _apiStatsCache.sos_count = mine.length;
+    }
+  }catch(e){}
+
+  // 3. مزامنة رحلات السائق من قاعدة البيانات (GET /trips/my) + سجل ADAS
+  try{
+    const dbRes = await fetch(`${API_BASE}/trips/my`, {headers:{"Authorization":"Bearer "+TOKEN}});
+    if(dbRes.ok){
+      const dbData = await dbRes.json();
+      const dbTrips = Array.isArray(dbData.trips) ? dbData.trips : [];
+      if(dbTrips.length > 0){
+        const driverKey = getDriverKey();
+        const localTrips = getDriverTrips();
+        const sigSet = new Set(localTrips.map(t => `${t.from}|${t.to}|${Number(t.distance_km||0).toFixed(1)}|${t.date||""}`));
+        dbTrips.forEach(dt => {
+          const dtDate = dt.started_at ? new Date(dt.started_at).toLocaleDateString("en-CA") : new Date().toLocaleDateString("en-CA");
+          const sig = `${dt.from}|${dt.to}|${Number(dt.distance_km||0).toFixed(1)}|${dtDate}`;
+          if(!sigSet.has(sig) && dt.ended_at){
+            sigSet.add(sig);
+            localTrips.push({
+              id: `DB-${dt.id}`,
+              from: dt.from || "موقعي الحالي (GPS)",
+              to: dt.to || "وجهة على الخريطة",
+              distance_km: Number(dt.distance_km || 0),
+              duration_min: Number(dt.duration_min || 1),
+              date: dtDate,
+              time: dt.started_at ? toEnDigits(new Date(dt.started_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})) : "",
+              score: Math.round(Number(dt.score ?? 100)),
+              adas_alerts: dt.adas_alerts || 0,
+              drowsy_fainting: dt.drowsy_fainting || 0,
+              phone: dt.phone || 0,
+              distracted_fatigued: dt.distracted_fatigued || 0,
+              hazards: 0,
+              arrived: !!dt.arrived
+            });
+          }
+        });
+        localStorage.setItem(`egypt_mobility_trips_v2_${driverKey}`, JSON.stringify(localTrips.slice(0, 100)));
+      }
+    }
+  }catch(e){}
+
+  // 4. مزامنة رحلات هذا السائق فقط من /adas/events (TRIP_SUMMARY)
+  try{
+    const res = await fetch(`${API_BASE}/adas/events?limit=50`);
+    if(res.ok){
+      const d = await res.json();
+      const events = Array.isArray(d) ? d : (d.events || []);
+      const driverKey = getDriverKey();
+      const tripEvents = events.filter(ev =>
+        ev.event_type === "TRIP_SUMMARY" &&
+        ev.details && ev.details.driver === driverKey
+      );
+      if(tripEvents.length > 0){
+        // إزالة أي نسخ مكررة قديمة بصيغة API-* تطابق رحلة محفوظة محلياً
+        const localTrips = getDriverTrips().filter(t => !String(t.id).startsWith("API-"));
+        const existingIds = new Set(localTrips.map(t => t.id));
+        tripEvents.forEach(ev => {
+          const det = ev.details || {};
+          const tid = det.trip_id || (ev.id ? `API-${ev.id}` : `API-${ev.timestamp || ""}`);
+          if(!existingIds.has(tid)){
+            existingIds.add(tid);
+            const df = (det.drowsyCount || 0) + (det.faintingCount || 0);
+            const ph = det.phoneCount || 0;
+            const dis = (det.distractedCount || 0) + (det.fatiguedCount || 0);
+            localTrips.push({
+              id: tid,
+              from: det.from || "موقعي الحالي (GPS)",
+              to: det.to || "وجهة على الخريطة",
+              distance_km: Number(ev.distance_km || det.totalDistKm || 0),
+              duration_min: Number(ev.duration_minutes || 1),
+              date: (ev.timestamp || "").slice(0, 10) || new Date().toLocaleDateString("en-CA"),
+              time: det.time || "",
+              score: Math.round(Number(ev.safety_score || 100)),
+              adas_alerts: df + ph + dis,
+              drowsy_fainting: df,
+              phone: ph,
+              distracted_fatigued: dis,
+              hazards: det.hazardsCount || 0,
+              arrived: !!det.arrived
+            });
+          }
+        });
+        localStorage.setItem(`egypt_mobility_trips_v2_${driverKey}`, JSON.stringify(localTrips.slice(0, 100)));
+      }
+    }
+  }catch(e){}
+
+  renderTripsAndStats();
+}
+
+function renderTripsAndStats(){
+  const trips = getDriverTrips();
+  const tripsCount = trips.length;
+
+  // حساب درجة السلامة من متوسط رحلات السائق فقط
+  let safetyScore = null;
+  if(tripsCount > 0){
+    const sum = trips.reduce((acc, t) => acc + (Number(t.score) || 0), 0);
+    safetyScore = Math.round(sum / tripsCount);
+  }
+
+  // حساب تنبيهات ADAS وبلاغات الطوارئ الخاصة بالسائق فقط
+  const tripAdasTotal = trips.reduce((acc, t) => acc + (Number(t.adas_alerts) || 0), 0);
+  const adasAlertsCount = tripAdasTotal + getDriverCounter("adas_alerts");
+  const sosCount = Math.max(getDriverCounter("sos_count"), _apiStatsCache.sos_count || 0);
+
+  // تحديث بطاقات الإحصائيات في الملف الشخصي
+  const statTripsEl  = document.getElementById("stat-trips");
+  const tripsTagEl   = document.getElementById("trips-tag");
+  const statScoreEl  = document.getElementById("stat-score");
+  const statAlertsEl = document.getElementById("stat-alerts");
+  const statSosEl    = document.getElementById("stat-sos");
+  const clearBtn     = document.getElementById("btn-clear-trips");
+
+  if(statTripsEl) statTripsEl.textContent = tripsCount;
+  if(tripsTagEl)  tripsTagEl.textContent  = `📍 ${tripsCount} رحلة`;
+  if(statScoreEl){
+    statScoreEl.textContent = safetyScore !== null ? `${safetyScore}%` : "—";
+    statScoreEl.style.color = safetyScore === null ? "var(--warning)" : (safetyScore >= 85 ? "var(--primary)" : safetyScore >= 60 ? "var(--warning)" : "var(--danger)");
+  }
+  if(statAlertsEl) statAlertsEl.textContent = adasAlertsCount;
+  if(statSosEl)    statSosEl.textContent    = sosCount;
+  if(clearBtn)     clearBtn.style.display   = tripsCount > 0 ? "inline-flex" : "none";
+
+  // تحديث قائمة سجل الرحلات
+  const listEl = document.getElementById("trips-list");
+  if(!listEl) return;
+
+  if(tripsCount === 0){
+    listEl.innerHTML = `
+      <div style="text-align:center;padding:48px 20px;background:#fff;border:1px dashed #cbd5e1;border-radius:16px;">
+        <div style="font-size:38px;margin-bottom:10px;">🛣️</div>
+        <div style="font-size:16px;font-weight:900;color:var(--text);">لا توجد رحلات مسجلة لحسابك بعد</div>
+        <div style="font-size:13px;color:var(--muted);margin:6px 0 18px;">ابدأ رحلة جديدة من الخريطة الذكية وسيتم حفظها هنا تلقائياً مع تقرير ADAS وحالة الاكتمال.</div>
+        <button class="btn-primary" onclick="showPage('map')">🗺️ فتح الخريطة وبدء رحلة</button>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = trips.map(t => {
+    const sc = Number(t.score) || 0;
+    const scColor = sc >= 85 ? "var(--primary)" : sc >= 60 ? "var(--warning)" : "var(--danger)";
+    const statusBadge = t.arrived
+      ? `<span style="background:#dcfce7;color:#166534;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800;">✅ مكتملة (وصلت للوجهة)</span>`
+      : `<span style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800;">⏹️ غير مكتملة (إنهاء مبكر)</span>`;
+    const df = t.drowsy_fainting ?? 0;
+    const ph = t.phone ?? 0;
+    const dis = t.distracted_fatigued ?? 0;
+    const haz = t.hazards ?? 0;
+
+    return `
+      <div class="trip-item" style="flex-direction:column;align-items:stretch;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="trip-icon">${t.arrived ? "🏁" : "🚗"}</div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="trip-title">من: ${t.from || "موقعي الحالي"} ← إلى: ${t.to || "وجهة على الخريطة"}</div>
+                ${statusBadge}
+              </div>
+              <div class="trip-sub" style="margin-top:4px;">${t.distance_km || 0} كم · ${t.duration_min || 1} دقيقة · ${t.date || ""}${t.time ? " · " + t.time : ""}</div>
+            </div>
+          </div>
+          <div class="trip-score" style="color:${scColor};font-size:20px;font-weight:900;">${sc}%</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #f1f5f9;font-size:12px;">
+          <span style="background:#f8fafc;border:1px solid #e2e8f0;padding:4px 10px;border-radius:8px;font-weight:700;">📊 تقرير ADAS:</span>
+          <span style="background:#f8fafc;border:1px solid #e2e8f0;padding:4px 10px;border-radius:8px;">😴 نعاس/إغماء: <b>${df}</b></span>
+          <span style="background:#f8fafc;border:1px solid #e2e8f0;padding:4px 10px;border-radius:8px;">📱 هاتف: <b>${ph}</b></span>
+          <span style="background:#f8fafc;border:1px solid #e2e8f0;padding:4px 10px;border-radius:8px;">⚠️ تشتت/إرهاق: <b>${dis}</b></span>
+          <span style="background:#f8fafc;border:1px solid #e2e8f0;padding:4px 10px;border-radius:8px;">🚧 مخاطر طريق: <b>${haz}</b></span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// ── Init ──
+function updateDriverBannerClock(){
+  const el = document.getElementById("banner-driver-clock");
+  if(el) el.textContent = toEnDigits(new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));
+}
+updateDriverBannerClock();
+setInterval(updateDriverBannerClock, 30000);
+
+loadProfile();
+loadCachedLocation();
+refreshLiveGPS();
+loadAdasStatus();
+setInterval(loadAdasStatus,10000);
+
+// ── Phase 2 & 3: Vehicle & Live SOS Tracking ──
+async function loadDriverVehicle(){
+  try{
+    const res = await fetch(`${API_BASE}/driver/vehicle`, {headers:{"Authorization":"Bearer "+TOKEN}});
+    if(!res.ok) return;
+    const data = await res.json();
+    const v = data.vehicle;
+    if(v){
+      if(v.plate_number) profile.vehicle_plate = v.plate_number;
+      if(v.make)         profile.vehicle_make  = v.make;
+      if(v.model)        profile.vehicle_model = v.model;
+      if(v.model_year)   profile.vehicle_year  = v.model_year;
+      if(v.color)        profile.vehicle_color = v.color;
+      if(v.registration_city) profile.vehicle_city = v.registration_city;
+      persistProfileLocal();
+      renderProfile();
+    }
+  }catch(e){}
+}
+
+async function loadMyLatestSos(){
+  try{
+    const res = await fetch(`${API_BASE}/emergency/my-latest`, {headers:{"Authorization":"Bearer "+TOKEN}});
+    if(!res.ok) return;
+    const data = await res.json();
+    const box = document.getElementById("driver-sos-tracker");
+    if(!data.incident || !data.active){
+      if(box) box.style.display = "none";
+      return;
+    }
+    const inc = data.incident;
+    box.style.display = "block";
+    document.getElementById("sos-track-code").textContent = `(${inc.incident_code || "#"+inc.id})`;
+    document.getElementById("sos-track-badge").textContent = inc.status;
+
+    const st = inc.status;
+    const stepIdx = (st === "Resolved" || st === "Discharged") ? 4
+      : st === "Hospital Ready" ? 3
+      : (st === "Dispatched" || (inc.ambulance && inc.ambulance.status !== "AVAILABLE")) ? 2
+      : 1;
+
+    const labels = [
+      "1. استلام البلاغ",
+      "2. تحرك النجدة والإسعاف",
+      "3. جاهزية المستشفى",
+      "4. الوصول والرعاية"
+    ];
+    document.getElementById("sos-track-steps").innerHTML = labels.map((lbl, idx) => {
+      const done = (idx + 1) <= stepIdx;
+      return `<div style="padding:8px 6px;border-radius:10px;font-size:11.5px;font-weight:800;border:1.5px solid ${done ? '#6ee7b7' : '#e5e7eb'};background:${done ? '#ecfdf5' : '#f9fafb'};color:${done ? '#047857' : '#6b7280'};">${done ? '✅ ' : '⏳ '}${lbl}</div>`;
+    }).join("");
+
+    const ambTxt = inc.ambulance ? ` · 🚑 إسعاف ${inc.ambulance.unit_code} (${inc.ambulance.status})` : "";
+    document.getElementById("sos-track-details").innerHTML = `
+      🚔 الوحدة المسندة: <b>${inc.najda_unit_name || "دورية طوارئ"}</b> &nbsp;|&nbsp;
+      🏥 المستشفى الوجهة: <b>${inc.hospital_name || "أقرب مستشفى"}</b>${ambTxt}
+    `;
+  }catch(e){}
+}
+
+function connectDriverWS(){
+  try{
+    const ws = new WebSocket("ws://127.0.0.1:8000/ws/live");
+    ws.onmessage = () => loadMyLatestSos();
+    ws.onclose = () => setTimeout(connectDriverWS, 3000);
+  }catch(e){}
+}
+
+loadDriverVehicle();
+loadMyLatestSos();
+connectDriverWS();
+setInterval(loadMyLatestSos, 8000);
+
+// Close modal on backdrop click
+document.getElementById("sos-modal").addEventListener("click",function(e){
+  if(e.target===this) closeSosModal();
+});
+
+// Medical live preview
+["med-blood","med-chronic","med-allergies"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener("input",()=>{
+    document.getElementById("med-preview-blood").textContent   = document.getElementById("med-blood").value;
+    document.getElementById("med-preview-chronic").textContent = document.getElementById("med-chronic").value||"—";
+    document.getElementById("med-preview-allergy").textContent = document.getElementById("med-allergies").value||"—";
+  });
+});
+</script>
+</body>
+</html>

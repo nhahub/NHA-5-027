@@ -1,10 +1,4 @@
--- ============================================================================
--- منظومة التنقل الذكي والاستجابة للطوارئ - جمهورية مصر العربية
--- Egypt Intelligent Mobility & Emergency Response Platform
--- قاعدة البيانات الشاملة: Microsoft SQL Server (T-SQL)
--- ============================================================================
 
--- 1. إنشاء قاعدة البيانات
 IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'EgyptTrafficDB')
 BEGIN
     CREATE DATABASE EgyptTrafficDB;
@@ -15,9 +9,7 @@ GO
 USE EgyptTrafficDB;
 GO
 
--- ============================================================================
--- 2. جدول المستخدمين والأدوار (Users & Roles)
--- ============================================================================
+
 IF OBJECT_ID('dbo.Users', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Users (
@@ -35,9 +27,7 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 3. جدول ملفات السائقين والهوية الطبية (Driver Profiles & Medical ID)
--- ============================================================================
+
 IF OBJECT_ID('dbo.DriverProfiles', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.DriverProfiles (
@@ -49,7 +39,7 @@ BEGIN
         EmergencyContactPhone VARCHAR(20) NOT NULL,
         LicenseNumber NVARCHAR(50) NULL,
         
-        -- البطاقة الطبية المرفقة (Medical ID)
+      
         BloodType NVARCHAR(10) DEFAULT N'O+' CHECK (BloodType IN ('O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'Unknown')),
         ChronicConditions NVARCHAR(255) DEFAULT N'لا يوجد',
         Allergies NVARCHAR(255) DEFAULT N'لا يوجد',
@@ -67,17 +57,15 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 4. جدول المركبات (Vehicles)
--- ============================================================================
+
 IF OBJECT_ID('dbo.Vehicles', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Vehicles (
         VehicleID INT IDENTITY(1,1) PRIMARY KEY,
         DriverID INT NOT NULL FOREIGN KEY REFERENCES dbo.DriverProfiles(DriverID) ON DELETE CASCADE,
         PlateNumber NVARCHAR(50) NOT NULL UNIQUE,
-        Make NVARCHAR(50) NOT NULL,           -- مثلا: تويوتا، نيسان، هيونداي
-        Model NVARCHAR(50) NOT NULL,          -- مثلا: كورولا، صني، النترا
+        Make NVARCHAR(50) NOT NULL,          
+        Model NVARCHAR(50) NOT NULL,          
         ModelYear INT NOT NULL,
         Color NVARCHAR(30) NOT NULL,
         RegistrationCity NVARCHAR(50) DEFAULT N'القاهرة',
@@ -88,15 +76,13 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 5. جدول نقاط ووحدات النجدة والمرور (Najda & Traffic Police Units)
--- ============================================================================
+
 IF OBJECT_ID('dbo.NajdaUnits', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.NajdaUnits (
         UnitID INT IDENTITY(1,1) PRIMARY KEY,
         UserID INT NULL UNIQUE FOREIGN KEY REFERENCES dbo.Users(UserID),
-        UnitName NVARCHAR(150) NOT NULL,         -- مثلا: نجدة القاهرة - قطاع التحرير
+        UnitName NVARCHAR(150) NOT NULL,         
         DepartmentType NVARCHAR(50) DEFAULT N'نجدة', -- نجدة، مرور، حماية مدنية
         City NVARCHAR(50) NOT NULL,
         District NVARCHAR(100) NOT NULL,
@@ -113,9 +99,7 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 6. جدول المستشفيات ومراكز الطوارئ (Hospitals & Emergency Trauma Centers)
--- ============================================================================
+
 IF OBJECT_ID('dbo.Hospitals', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Hospitals (
@@ -139,22 +123,20 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 7. جدول سجلات الحوادث المركزية (Accident & Incident Records)
--- ============================================================================
+
 IF OBJECT_ID('dbo.AccidentRecords', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.AccidentRecords (
         IncidentID INT IDENTITY(1,1) PRIMARY KEY,
         IncidentCode VARCHAR(50) NOT NULL UNIQUE, -- e.g. ACC-2026-0001
         
-        -- روابط أطراف الحادث (إن وجدت)
+        
         DriverID INT NULL FOREIGN KEY REFERENCES dbo.DriverProfiles(DriverID),
         VehicleID INT NULL FOREIGN KEY REFERENCES dbo.Vehicles(VehicleID),
         AssignedNajdaUnitID INT NULL FOREIGN KEY REFERENCES dbo.NajdaUnits(UnitID),
         DestinationHospitalID INT NULL FOREIGN KEY REFERENCES dbo.Hospitals(HospitalID),
         
-        -- التوقيت والموقع
+        
         IncidentDate DATE NOT NULL DEFAULT CAST(GETDATE() AS DATE),
         IncidentTime TIME NOT NULL DEFAULT CAST(GETDATE() AS TIME),
         LocationName NVARCHAR(255) NOT NULL,
@@ -163,33 +145,28 @@ BEGIN
         Latitude DECIMAL(9,6) NOT NULL,
         Longitude DECIMAL(9,6) NOT NULL,
         
-        -- تفاصيل الحادث والخطورة
-        IncidentType NVARCHAR(100) NOT NULL,    -- تصادم مركبات، انقلاب، دهس، حريق، انحراف مفاجئ
+        IncidentType NVARCHAR(100) NOT NULL,    
         SeverityLevel NVARCHAR(50) NOT NULL CHECK (SeverityLevel IN (N'Minor', N'Moderate', N'Severe', N'Fatal')),
         RiskScore DECIMAL(5,2) DEFAULT 50.0,
         
-        -- الضحايا والخسائر
-        CasualtiesCount INT DEFAULT 0,          -- عدد المصابين
-        FatalitiesCount INT DEFAULT 0,          -- عدد الوفيات
-        VehiclesInvolvedCount INT DEFAULT 1,    -- عدد المركبات المشتركة
+        CasualtiesCount INT DEFAULT 0,          
+        FatalitiesCount INT DEFAULT 0,          
+        VehiclesInvolvedCount INT DEFAULT 1,    
         
-        -- الأسباب المرصودة (ADAS & Investigation)
+     
         PrimaryCause NVARCHAR(150) NOT NULL,    -- نعاس، سرعة زائدة، استخدام هاتف، انفجار إطار
         ADAS_Driver_Status NVARCHAR(100) NULL,  -- Drowsy, Distracted, Normal, Fainting
         EAR_Value DECIMAL(4,3) NULL,            -- نسبة فتح العين المسجلة
         MAR_Value DECIMAL(4,3) NULL,            -- نسبة التثاؤب المسجلة
         
-        -- حالة الطقس والطريق أثناء الحادث
         WeatherCondition NVARCHAR(50) DEFAULT N'Sunny',
         Temperature_C DECIMAL(4,1) NULL,
         RoadSpeedLimit INT NULL,
         EstimatedSpeedAtImpact INT NULL,
         
-        -- التوثيق والصور
         SnapshotURL NVARCHAR(500) NULL,
         InvestigationNotes NVARCHAR(MAX) NULL,
         
-        -- حالة البلاغ والتعامل
         Status NVARCHAR(50) DEFAULT N'Open' CHECK (Status IN (N'Open', N'Under Investigation', N'Resolved', N'Archived')),
         ResolvedAt DATETIME2 NULL,
         CreatedAt DATETIME2 DEFAULT SYSDATETIME()
@@ -202,9 +179,7 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 8. جدول بلاغات الطوارئ اللحظية واستغاثات SOS (Live Emergency Dispatches)
--- ============================================================================
+
 IF OBJECT_ID('dbo.EmergencyDispatches', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.EmergencyDispatches (
@@ -235,9 +210,7 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 9. جدول الرحلات وسجل الـ ADAS للسائقين (Trips & Safety Telemetry)
--- ============================================================================
+
 IF OBJECT_ID('dbo.Trips', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Trips (
@@ -263,9 +236,7 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 10. الجداول الداعمة المتوافقة مع سكريبتات TomTom والـ Data Engineering
--- ============================================================================
+
 IF OBJECT_ID('dbo.Locations', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Locations (
@@ -311,18 +282,13 @@ BEGIN
 END
 GO
 
--- ============================================================================
--- 11. البيانات الأولية التجريبية (Initial Seed Data)
--- ============================================================================
 
--- أ. مستخدم الأدمن العام
 IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Username = 'admin')
 BEGIN
     INSERT INTO dbo.Users (Username, Email, Phone, PasswordHash, Role)
     VALUES ('admin', 'admin@egyptmobility.gov.eg', '01000000000', '$2b$12$e6xUvhT9sMvV7pU19h7vIeYq9F3b5O5tS/yv1gZ6M7kK6y7.sample', 'ADMIN');
 END
 
--- ب. مستخدم وسائق تجريبي (فارس علي)
 IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Username = 'driver_fares')
 BEGIN
     INSERT INTO dbo.Users (Username, Email, Phone, PasswordHash, Role)
@@ -344,7 +310,6 @@ BEGIN
     VALUES (@NewDriverID, N'ط ر ق 1234', N'Toyota', N'Corolla', 2024, N'فضي ميتاليك', N'القاهرة');
 END
 
--- ج. نقاط النجدة والمرور
 IF NOT EXISTS (SELECT 1 FROM dbo.NajdaUnits WHERE UnitName = N'نجدة القاهرة - قطاع التحرير ووسط البلد')
 BEGIN
     INSERT INTO dbo.NajdaUnits (UnitName, DepartmentType, City, District, Latitude, Longitude, CoverageRadiusKM, HotlineNumber, DirectPhone, AvailablePatrolsCount)
@@ -354,7 +319,6 @@ BEGIN
     (N'مرور طريق الإسكندرية الصحراوي', N'مرور الطرق السريعة', N'الإسكندرية', N'بوابات الصحراوي', 30.9833, 29.8667, 40.0, '128', '01150878357', 4);
 END
 
--- د. المستشفيات ومراكز الطوارئ الكبرى
 IF NOT EXISTS (SELECT 1 FROM dbo.Hospitals WHERE HospitalName = N'مستشفى الهلال للطوارئ والجراحة')
 BEGIN
     INSERT INTO dbo.Hospitals (HospitalName, City, District, Latitude, Longitude, EmergencyPhone, AmbulanceDirectPhone, TraumaLevel, AvailableEmergencyBeds, HasBloodBank, HasICU)
@@ -364,7 +328,6 @@ BEGIN
     (N'مجمع معهد ناصر الطبي للطوارئ', N'القاهرة', N'شبرا', 30.0900, 31.2400, '0224320000', '123', 1, 30, 1, 1);
 END
 
--- هـ. سجلات حوادث نموذجية واقعية (Accident Records Seed)
 IF NOT EXISTS (SELECT 1 FROM dbo.AccidentRecords WHERE IncidentCode = 'ACC-2026-0001')
 BEGIN
     INSERT INTO dbo.AccidentRecords (

@@ -21,7 +21,8 @@
 
 <br>
 
-**3 Data Streams** &nbsp; | &nbsp; **Medallion Architecture** &nbsp; | &nbsp; **3 Predictive ML Models** &nbsp; | &nbsp; **Real-Time ADAS Vision** &nbsp; | &nbsp; **5 Operational Portals** &nbsp; | &nbsp; **[Live Demo](https://smile-registry-genesis-atlas.trycloudflare.com/)**
+**3 Data Streams** &nbsp; | &nbsp; **Medallion Architecture** &nbsp; | &nbsp; **3 Predictive ML Models** &nbsp; | &nbsp; **Real-Time ADAS Vision** &nbsp; | &nbsp; **5 Operational Portals** &nbsp; | &nbsp; **[Live Demo](https://smile-registry-genesis-atlas.trycloudflare.com)**
+
 </div>
 
 ---
@@ -57,10 +58,9 @@
 
 Instead of treating traffic conditions, weather anomalies, driver behavior, and emergency dispatch as disconnected silos, Egypt IMERS unifies multi-source telemetry, historical incident records, and live computer vision alerts inside a cloud-based **Medallion Architecture** on **Azure Databricks** and **Apache Spark**.
 
-The curated **Gold Layer** and **Azure ML** models power a low-latency **FastAPI** and **Kafka** streaming backbone that connects **five specialized operational portals**:
+The curated **Gold Layer** and trained ML models support the **FastAPI** serving layer and the real-time event workflow. The platform includes **five web-based operational portals**, supported by a separate in-vehicle ADAS monitoring module:
 
 - **Driver Portal & Smart Live Map** — Real-time 15-minute hazard prediction, safety-first routing, emergency medical IDs, and one-tap SOS triggers.
-- **ADAS Driver Monitoring System** — Edge computer vision detecting drowsiness, yawning, phone distraction, and driver unconsciousness.
 - **Najda Patrol Radar** — Field police dispatch and live incident geofencing.
 - **Ambulance Portal** — Automated ambulance assignment, patient medical card visibility, and fastest-route navigation.
 - **Hospital Emergency Portal** — Live ER bed capacity, ICU availability, blood bank status, and incoming trauma alerts.
@@ -123,7 +123,7 @@ Driver drowsiness, mobile phone usage, and sudden medical emergencies (such as f
 | <img src="https://img.shields.io/badge/03-Computer%20Vision-111F68?style=flat-square"> | **Real-Time YOLOv8 / YOLO11 Driver Monitoring (ADAS)** |
 | <img src="https://img.shields.io/badge/04-Real--Time%20Streaming-231F20?style=flat-square"> | **Low-Latency Kafka & FastAPI Dispatch Backbone** |
 | <img src="https://img.shields.io/badge/05-Smart%20Geospatial-199900?style=flat-square"> | **Interactive Leaflet Risk Maps & Fastest-Route Navigation** |
-| <img src="https://img.shields.io/badge/06-Multi--Portal%20System-16A34A?style=flat-square"> | **5 Synchronized Operational & Command Portals** |
+| <img src="https://img.shields.io/badge/06-Multi--Portal%20System-16A34A?style=flat-square"> | **5 Operational Web Portals for drivers, responders, hospitals, and command staff** |
 
 </div>
 
@@ -152,6 +152,16 @@ Egypt IMERS integrates real-time external APIs, historical crash datasets, synth
 | **Live Vision & Edge** | ADAS Camera & Audio Telemetry | Real-time driver drowsiness, distraction, yawning, and critical SOS events |
 
 </div>
+
+### Dataset Size Summary
+
+| Data Domain | Records | Purpose |
+|---|---:|---|
+| Egypt Accidents / Road Data | 2,000,000 | Local road-risk and accident analysis |
+| US Accidents | 479,951 | Historical accident benchmark and model development |
+| Mock Incidents | 10,000 | Simulated incident and telemetry workflow testing |
+
+> Dataset sizes describe the source datasets used in the project. They should not be interpreted as live-event volumes or model-performance results.
 
 ---
 
@@ -274,7 +284,7 @@ The data engineering lifecycle is organized into five automated stages:
 
 # 7. Medallion Architecture (Data Warehouse)
 
-The `data warehouse/` directory implements a structured three-layer Medallion Architecture across three distinct data domains (**Egypt**, **US**, and **Mock**):
+The `data warehouse/` directory organizes three data domains (**Egypt**, **US**, and **Mock**) using the Bronze → Silver → Gold Medallion pattern. The documented source dataset sizes are 2,000,000 Egyptian records, 479,951 US accident records, and 10,000 Mock incident records.
 
 <div align="center">
 
@@ -339,15 +349,17 @@ flowchart TD
 
 # 8. Artificial Intelligence & Machine Learning Engine
 
-The `Model_Training/` pipeline leverages **Azure Machine Learning** and curated Gold features to train three specialized predictive models stored in `ModelAPI/models/`:
+The `Model_Training/` notebooks are used to train three specialized models stored in `ModelAPI/models/`. The dataset-to-model mapping below reflects the project artifacts and training notebooks:
 
 | Model Artifact | Training Notebook | Core Objective |
 |---|---|---|
-| `accident_severity_xgboost.pkl` | `03_US_Model_Data.ipynb` | Gradient-boosted classifier predicting potential accident severity levels based on road geometry, weather, and traffic congestion |
-| `pure_egypt_model.pkl` | `01_Egypt_Model_Data.ipynb` | Regionally calibrated risk model tailored to Egyptian road networks, local traffic dynamics, and governorate hotspots |
-| `road_risk_model.pkl` | `02_Mock_Model_Data.ipynb` | Real-time 15-minute road segment hazard scoring model combining live speed ratios, weather visibility, and temporal risk factors |
+| `accident_severity_xgboost.pkl` | `01_Egypt_Model_Data.ipynb` | XGBoost model trained using the Egyptian accident dataset (2 million records) |
+| `pure_egypt_model.pkl` | `02_Mock_Model_Data.ipynb` | Model trained using the Mock Incidents dataset (10,000 records) |
+| `road_risk_model.pkl` | `03_US_Model_Data.ipynb` | Road-risk model trained using the US Accidents dataset (479,951 records) |
 
 ### Predictive Capabilities
+The README describes the intended prediction workflow. Add measured Accuracy, Precision, Recall, F1-score, and ROC-AUC values only after verifying them against the final evaluation outputs for each model; no unverified performance figures are stated here.
+
 - **15-Minute Proactive Hazard Prediction:** Evaluates upcoming road segments along a driver's route and classifies risk levels (`Safe`, `Moderate`, `High Risk`, `Critical`).
 - **Safety-First Routing:** Integrates predicted segment risk scores with live TomTom traffic speeds to recommend safer alternative routes rather than relying solely on shortest distance.
 
@@ -473,7 +485,7 @@ The `LiveMap/` module provides a complete suite of interactive Arabic/English op
 
 # 13. Safety & Risk Analytics
 
-The Gold analytical layer (`gold.safety_analytics`) computes real-time and historical safety metrics displayed in the Central Analytics Room:
+The Gold analytical layer is intended to provide curated safety metrics for the Central Analytics Room. The metrics displayed by the application should be interpreted according to the underlying dataset and the latest pipeline refresh:
 
 ### Driver Safety Score & Risk Index
 - **Nationwide Safety Score:** Aggregates normal attention intervals against warning and critical ADAS events (e.g., `80.2%` fleet safety score across monitored trips).
@@ -615,7 +627,7 @@ Follow these steps to run **Egypt IMERS** locally:
 
 ### 1. Clone the Repository
 ```bash
-git clone [https://github.com/nhahub/NHA-5-027.git](https://github.com/nhahub/NHA-5-027.git)
+git clone https://github.com/nhahub/NHA-5-027.git
 cd NHA-5-027
 ```
 
@@ -623,10 +635,12 @@ cd NHA-5-027
 ```bash
 python -m venv venv
 source venv/bin/activate        # On Linux/macOS
-# venv\Scripts\activate         # On Windows
+# venv\\Scripts\\activate         # On Windows
 
 pip install fastapi uvicorn sqlalchemy pydantic xgboost scikit-learn pandas numpy ultralytics opencv-python pyodbc requests
 ```
+
+> Install any additional dependencies required by the specific component you plan to run. Databricks notebooks, Kafka services, Azure resources, and external APIs may require separate configuration and are not started by the local commands below.
 
 ### 3. Initialize & Seed the Operational Database
 ```bash
@@ -657,6 +671,18 @@ cd LiveMap
 python -m http.server 5500
 ```
 Navigate to `http://localhost:5500` to access the **Driver**, **Najda**, **Ambulance**, **Hospital**, and **Admin** portals.
+
+## Configuration, Secrets & Data Safety
+
+Before running the project, configure the required service credentials and connection settings for the modules you intend to use (for example, traffic/weather API credentials, database connections, and any Kafka broker settings).
+
+- Keep API keys, database passwords, JWT secrets, and cloud credentials outside source code.
+- Use a local environment file for development and provide a sanitized `.env.example` containing variable names only.
+- Do not commit real driver profiles, national IDs, medical records, dispatch logs, local database files, or database snapshots.
+- Use synthetic or anonymized records in public demonstrations.
+- Review the repository's `.gitignore` before pushing changes to GitHub.
+
+The exact environment variable names and service endpoints should be taken from the project's configuration files; they are intentionally not guessed in this README.
 
 ---
 
@@ -699,7 +725,7 @@ flowchart LR
 
 **Track: Microsoft Data Engineer**
 
-**Project No. 27 — Group `ALX5_AISS_S2` — Team: Risk Rangers**
+**Project No. 27 — Group `ALX5_AIS5_S2` — Team: Risk Rangers**
 
 **Supervisor: Eng. Mohamed Hamed**
 

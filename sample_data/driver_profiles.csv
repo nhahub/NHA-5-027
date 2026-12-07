@@ -1,0 +1,2 @@
+﻿id,user_id,full_name,national_id,driver_phone,emergency_contact_phone,license_number,blood_type,chronic_conditions,allergies,medical_notes,photo_url,id_card_photo_url,safety_rating_score,total_trips_count,total_kilometers_driven,created_at
+1,6,سائق تجريبي,29900000000000,01000000001,01000000002,,O+,لا يوجد,لا يوجد,,,,100.0,8,403.1,2026-11-29 01:56:28.902752

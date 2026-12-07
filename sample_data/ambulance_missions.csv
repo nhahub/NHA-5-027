@@ -1,0 +1,3 @@
+﻿id,ambulance_id,accident_id,incident_code,location_name,hospital_name,blood_type,accepted_at,on_scene_at,transporting_at,arrived_at,total_duration_seconds,distance_to_scene_km,distance_to_hospital_km,status,notes
+1,1,23,ACC-SOS-1796152813,استغاثة طوارئ SOS — سائق تجريبي,مستشفى سموحة الجامعي للطوارئ,O+ | أمراض مزمنة: لا يوجد | حساسية: بنسلين,2026-12-01 19:26:00.321444,2026-12-01 19:26:20.645470,2026-12-01 19:26:24.620561,,0,5.07,47.02,ACTIVE,
+2,2,26,ACC-SOS-1796216620,استغاثة طوارئ SOS — سائق تجريبي,مستشفى سموحة الجامعي للطوارئ,O+ | أمراض مزمنة: لا يوجد | حساسية: بنسلين,2026-12-02 13:06:37.179166,2026-12-02 13:06:51.119199,2026-12-02 13:07:00.263639,2026-12-02 13:07:17.510901,40,83.95,96.25,COMPLETED,

@@ -1,0 +1,15 @@
+{
+  "full_name": "سائق تجريبي",
+  "national_id": "29900000000000",
+  "id_card_photo_url": "",
+  "driver_phone": "01000000001",
+  "driver_email": "driver@example.com",
+  "family_phone": "01000000002",
+  "najda_phone": "01000000003",
+  "najda_email": "najda@example.com",
+  "blood_type": "O+",
+  "chronic_conditions": "لا يوجد",
+  "allergies": "بنسلين",
+  "emergency_notes": "حساسية شديدة من البنسلين",
+  "test_mode": true
+}

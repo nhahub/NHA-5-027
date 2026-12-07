@@ -1,0 +1,3 @@
+﻿id,user_id,unit_code,driver_name,phone,city,latitude,longitude,status,assigned_accident_id,updated_at
+1,15,AMB-CAI-101,مسعف تجريبي 1,01200000101,القاهرة,30.9,30.28,TRANSPORTING,23,2026-12-01 19:26:24.620561
+2,16,AMB-GIZ-102,مسعف تجريبي 2,01200000102,الجيزة,31.11,30.96,AVAILABLE,,2026-12-02 13:07:17.510901

@@ -21,8 +21,7 @@
 
 <br>
 
-**3 Data Streams** &nbsp; | &nbsp; **Medallion Architecture** &nbsp; | &nbsp; **3 Predictive ML Models** &nbsp; | &nbsp; **Real-Time ADAS Vision** &nbsp; | &nbsp; **5 Operational Portals**
-
+**3 Data Streams** &nbsp; | &nbsp; **Medallion Architecture** &nbsp; | &nbsp; **3 Predictive ML Models** &nbsp; | &nbsp; **Real-Time ADAS Vision** &nbsp; | &nbsp; **5 Operational Portals** &nbsp; | &nbsp; **[Live Demo](https://smile-registry-genesis-atlas.trycloudflare.com/)**
 </div>
 
 ---
